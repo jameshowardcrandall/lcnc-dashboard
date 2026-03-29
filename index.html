@@ -1,0 +1,1220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Federal LCNC Contract Intelligence</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:#0f1117;color:#e2e8f0;min-height:100vh;}
+header{background:linear-gradient(135deg,#1a1f2e,#0f1117);border-bottom:1px solid #2d3748;padding:20px 32px;display:flex;justify-content:space-between;align-items:center;}
+.logo h1{font-size:1.4rem;font-weight:700;color:#fff;}
+.logo .sub{font-size:0.78rem;color:#64748b;margin-top:3px;}
+.hmeta{text-align:right;font-size:0.75rem;color:#64748b;}
+.hmeta .dr{font-size:0.8rem;color:#94a3b8;font-weight:500;}
+.rbadge{display:inline-block;background:#1e3a5f;color:#60a5fa;font-size:0.7rem;padding:2px 8px;border-radius:10px;margin-top:4px;}
+.container{max-width:1600px;margin:0 auto;padding:24px 32px;}
+.tabs{display:flex;gap:4px;margin-bottom:20px;border-bottom:1px solid #2d3748;}
+.tab-btn{background:none;border:none;color:#64748b;font-size:0.88rem;font-weight:600;padding:10px 20px;cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px;transition:all 0.15s;}
+.tab-btn:hover{color:#94a3b8;}
+.tab-btn.active{color:#60a5fa;border-bottom-color:#3b82f6;}
+.tab-panel{display:none;}
+.tab-panel.active{display:block;}
+.kpi-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:24px;}
+.kpi-card{background:#1a1f2e;border:1px solid #2d3748;border-radius:12px;padding:20px 24px;position:relative;overflow:hidden;}
+.kpi-card::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;}
+.kpi-card.blue::before{background:linear-gradient(90deg,#3b82f6,#60a5fa);}
+.kpi-card.green::before{background:linear-gradient(90deg,#10b981,#34d399);}
+.kpi-card.purple::before{background:linear-gradient(90deg,#8b5cf6,#a78bfa);}
+.kpi-card.orange::before{background:linear-gradient(90deg,#f59e0b,#fbbf24);}
+.kpi-card.red::before{background:linear-gradient(90deg,#ef4444,#f87171);}
+.kpi-label{font-size:0.72rem;text-transform:uppercase;letter-spacing:0.08em;color:#64748b;font-weight:600;margin-bottom:10px;}
+.kpi-value{font-size:2rem;font-weight:700;color:#f1f5f9;line-height:1;}
+.kpi-sub{font-size:0.75rem;color:#64748b;margin-top:8px;}
+.charts-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:24px;}
+.chart-card,.platform-card{background:#1a1f2e;border:1px solid #2d3748;border-radius:12px;padding:20px 24px;}
+.platform-card{margin-bottom:24px;}
+.chart-title{font-size:0.85rem;font-weight:600;color:#94a3b8;text-transform:uppercase;letter-spacing:0.06em;margin-bottom:16px;}
+.chart-container{position:relative;height:260px;}
+.platform-card .chart-container{height:160px;}
+.table-card{background:#1a1f2e;border:1px solid #2d3748;border-radius:12px;overflow:hidden;}
+.table-header{padding:16px 24px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #2d3748;flex-wrap:wrap;gap:10px;}
+.table-title{font-size:0.85rem;font-weight:600;color:#94a3b8;text-transform:uppercase;letter-spacing:0.06em;}
+.search-box{background:#0f1117;border:1px solid #2d3748;border-radius:8px;padding:7px 14px;color:#e2e8f0;font-size:0.82rem;width:260px;outline:none;}
+.search-box::placeholder{color:#475569;}
+.search-box:focus{border-color:#3b82f6;}
+.table-wrap{overflow-x:auto;}
+table{width:100%;border-collapse:collapse;font-size:0.82rem;}
+thead th{background:#141820;color:#64748b;font-weight:600;font-size:0.72rem;text-transform:uppercase;letter-spacing:0.06em;padding:10px 16px;text-align:left;border-bottom:1px solid #2d3748;white-space:nowrap;cursor:pointer;}
+thead th:hover{color:#94a3b8;}
+tbody tr{border-bottom:1px solid #1e2535;transition:background 0.15s;}
+tbody tr:hover{background:#1e2535;}
+tbody td{padding:11px 16px;vertical-align:middle;}
+.award-link{color:#60a5fa;text-decoration:none;font-family:monospace;font-size:0.78rem;}
+.award-link:hover{color:#93c5fd;text-decoration:underline;}
+.amount-cell{font-weight:700;color:#34d399;white-space:nowrap;}
+.vendor-cell{color:#e2e8f0;max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.agency-cell{color:#94a3b8;font-size:0.78rem;max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.desc-cell{color:#64748b;font-size:0.78rem;max-width:280px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.table-footer{padding:12px 24px;border-top:1px solid #2d3748;color:#475569;font-size:0.75rem;display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;}
+.tag{display:inline-block;padding:2px 8px;border-radius:4px;font-size:0.7rem;font-weight:600;white-space:nowrap;}
+.tag-servicenow{background:#0f2d1a;color:#34d399;border:1px solid #166534;}
+.tag-appian{background:#1a1040;color:#a78bfa;border:1px solid #4c1d95;}
+.tag-power-platform{background:#1a2040;color:#60a5fa;border:1px solid #1e3a8a;}
+.tag-outsystems{background:#1a1f10;color:#86efac;border:1px solid #14532d;}
+.tag-mendix{background:#1a1020;color:#c4b5fd;border:1px solid #581c87;}
+.tag-pega{background:#1f1a10;color:#fbbf24;border:1px solid #92400e;}
+.tag-creatio{background:#1a1020;color:#e879f9;border:1px solid #701a75;}
+.tag-nintex{background:#1a2010;color:#bef264;border:1px solid #365314;}
+.tag-low-code{background:#1a1f2e;color:#94a3b8;border:1px solid #334155;}
+.tag-no-code{background:#1a1f2e;color:#94a3b8;border:1px solid #334155;}
+.tag-low-code-general{background:#1a1f2e;color:#94a3b8;border:1px solid #334155;}
+.tag-no-code-general{background:#1a1f2e;color:#94a3b8;border:1px solid #334155;}
+.tag-radcitizen-dev{background:#1a2030;color:#7dd3fc;border:1px solid #0c4a6e;}
+.tag-other{background:#1a1f2e;color:#64748b;border:1px solid #1e293b;}
+.tag-other-lcnc{background:#1a1f2e;color:#64748b;border:1px solid #1e293b;}
+.hidden{display:none!important;}
+.badge{display:inline-block;padding:2px 10px;border-radius:4px;font-size:0.72rem;font-weight:600;white-space:nowrap;}
+.badge-red{background:#2d1515;color:#f87171;border:1px solid #7f1d1d;}
+.badge-green{background:#0f2d1a;color:#34d399;border:1px solid #166534;}
+.badge-gray{background:#1e2535;color:#64748b;border:1px solid #334155;}
+.sol-info{background:#1a1f2e;border:1px solid #2d3748;border-radius:12px;padding:16px 24px;margin-bottom:20px;display:flex;align-items:center;gap:16px;flex-wrap:wrap;}
+.sol-info-text{font-size:0.8rem;color:#64748b;line-height:1.6;}
+.sol-info-text strong{color:#94a3b8;}
+.star-note{font-size:0.75rem;color:#64748b;margin-top:4px;}
+
+/* Army tab styles */
+.army-hero{background:linear-gradient(135deg,#0f1a0f,#0d1a2d);border:1px solid #1e3a1e;border-radius:12px;padding:24px 28px;margin-bottom:20px;position:relative;overflow:hidden;}
+.army-hero::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,#16a34a,#15803d,#166534);}
+.army-hero-title{font-size:1.1rem;font-weight:700;color:#86efac;margin-bottom:6px;}
+.army-hero-sub{font-size:0.82rem;color:#4ade80;opacity:0.75;margin-bottom:16px;}
+.army-summary{font-size:0.83rem;color:#94a3b8;line-height:1.7;max-width:900px;}
+.army-summary strong{color:#86efac;}
+.policy-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:20px;}
+.policy-card{background:#0f1a0f;border:1px solid #1e3a1e;border-radius:10px;padding:16px 18px;position:relative;overflow:hidden;}
+.policy-card::before{content:'';position:absolute;top:0;left:0;width:3px;height:100%;background:linear-gradient(180deg,#16a34a,#166534);}
+.policy-card-num{font-family:monospace;font-size:0.72rem;color:#4ade80;font-weight:600;margin-bottom:4px;}
+.policy-card-title{font-size:0.82rem;font-weight:600;color:#e2e8f0;margin-bottom:6px;line-height:1.3;}
+.policy-card-date{font-size:0.72rem;color:#64748b;}
+.policy-card-desc{font-size:0.77rem;color:#94a3b8;margin-top:8px;line-height:1.5;}
+.platforms-section{background:#1a1f2e;border:1px solid #2d3748;border-radius:12px;padding:20px 24px;margin-bottom:20px;}
+.platforms-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:14px;}
+.platform-pill{background:#0f1117;border:1px solid #1e3a1e;border-radius:8px;padding:12px 14px;}
+.platform-pill-name{font-size:0.82rem;font-weight:600;color:#86efac;margin-bottom:4px;}
+.platform-pill-type{font-size:0.72rem;color:#4ade80;margin-bottom:6px;}
+.platform-pill-desc{font-size:0.72rem;color:#64748b;line-height:1.4;}
+.platform-pill.special{border-color:#1e3a8a;background:#0d1a2d;}
+.platform-pill.special .platform-pill-name{color:#60a5fa;}
+.platform-pill.special .platform-pill-type{color:#93c5fd;}
+.signal-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:20px;}
+.signal-card{background:#1a1f2e;border:1px solid #2d3748;border-radius:12px;padding:20px 24px;}
+.signal-card-title{font-size:0.85rem;font-weight:600;color:#94a3b8;text-transform:uppercase;letter-spacing:0.06em;margin-bottom:14px;}
+.signal-item{display:flex;gap:12px;margin-bottom:12px;align-items:flex-start;}
+.signal-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0;margin-top:5px;}
+.signal-dot.green{background:#16a34a;}
+.signal-dot.blue{background:#3b82f6;}
+.signal-dot.yellow{background:#f59e0b;}
+.signal-dot.red{background:#ef4444;}
+.signal-text{font-size:0.8rem;color:#94a3b8;line-height:1.5;}
+.signal-text strong{color:#e2e8f0;}
+.quote-card{background:#0f1a0f;border:1px solid #1e3a1e;border-radius:10px;padding:18px 20px;margin-bottom:12px;position:relative;}
+.quote-card::before{content:'"';position:absolute;top:10px;left:14px;font-size:2rem;color:#16a34a;opacity:0.4;font-family:Georgia,serif;line-height:1;}
+.quote-text{font-size:0.8rem;color:#94a3b8;line-height:1.65;padding-left:20px;font-style:italic;}
+.quote-source{font-size:0.72rem;color:#4ade80;margin-top:8px;padding-left:20px;font-style:normal;font-weight:600;}
+.army-opp{background:#0d1a2d;border:1px solid #1e3a8a;border-radius:12px;padding:20px 24px;margin-bottom:20px;}
+.army-opp-header{display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:10px;margin-bottom:14px;}
+.army-opp-title{font-size:1rem;font-weight:700;color:#93c5fd;line-height:1.3;}
+.army-opp-badge{background:#1e3a8a;color:#60a5fa;font-size:0.72rem;font-weight:600;padding:3px 10px;border-radius:4px;white-space:nowrap;}
+.army-opp-meta{display:flex;flex-wrap:wrap;gap:16px;margin-bottom:14px;}
+.army-opp-meta-item{font-size:0.78rem;color:#64748b;}
+.army-opp-meta-item strong{color:#94a3b8;}
+.army-opp-desc{font-size:0.8rem;color:#94a3b8;line-height:1.65;margin-bottom:14px;}
+.army-opp-link{color:#60a5fa;font-size:0.82rem;text-decoration:none;display:inline-flex;align-items:center;gap:4px;}
+.army-opp-link:hover{color:#93c5fd;}
+.section-heading{font-size:0.85rem;font-weight:600;color:#94a3b8;text-transform:uppercase;letter-spacing:0.06em;margin-bottom:14px;}
+.engage-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:20px;}
+.engage-card{background:#1a1f2e;border:1px solid #2d3748;border-radius:10px;padding:16px 18px;}
+.engage-step{font-size:0.7rem;font-weight:700;color:#f59e0b;text-transform:uppercase;letter-spacing:0.08em;margin-bottom:6px;}
+.engage-title{font-size:0.85rem;font-weight:600;color:#e2e8f0;margin-bottom:8px;}
+.engage-desc{font-size:0.77rem;color:#64748b;line-height:1.5;}
+.engage-desc strong{color:#94a3b8;}
+.warning-card{background:#1a1207;border:1px solid #713f12;border-radius:10px;padding:16px 20px;margin-bottom:20px;}
+.warning-title{font-size:0.82rem;font-weight:600;color:#fbbf24;margin-bottom:8px;}
+.warning-text{font-size:0.78rem;color:#92400e;color:#d97706;line-height:1.5;}
+.timeline-row{display:flex;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid #1e2535;}
+.timeline-row:last-child{border-bottom:none;}
+.timeline-date{font-size:0.72rem;font-family:monospace;color:#4ade80;width:100px;flex-shrink:0;}
+.timeline-doc{font-size:0.78rem;font-weight:600;color:#e2e8f0;flex:1;}
+.timeline-desc{font-size:0.75rem;color:#64748b;flex:2;}
+.tag-army{background:#0f2d1a;color:#4ade80;border:1px solid #166534;}
+.tag-pending{background:#1a1207;color:#fbbf24;border:1px solid #713f12;}
+.kpi-grid-5{display:grid;grid-template-columns:repeat(5,1fr);gap:14px;margin-bottom:20px;}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">
+    <h1>🔍 Federal LCNC Contract Intelligence</h1>
+    <div class="sub">Low Code / No Code · Power Platform · ServiceNow · Appian · and more</div>
+  </div>
+  <div class="hmeta">
+    <div class="dr">Awards window: 2025-12-29 to 2026-03-29</div>
+    <div class="rbadge">⟳ USASpending.gov + SAM.gov</div>
+    <div style="margin-top:4px;">Generated March 29, 2026 04:30 PM</div>
+  </div>
+</header>
+<div class="container">
+
+<div class="tabs">
+  <button class="tab-btn active" onclick="switchTab('awards',this)">📋 Awarded Contracts &nbsp;<span style="background:#2d3748;padding:1px 7px;border-radius:10px;font-size:0.78rem;">184</span></button>
+  <button class="tab-btn" onclick="switchTab('solicitations',this)">🔔 Active Solicitations &nbsp;<span style="background:#2d3748;padding:1px 7px;border-radius:10px;font-size:0.78rem;">21</span></button>
+  <button class="tab-btn" onclick="switchTab('army',this)">🎖️ Army Intelligence</button>
+</div>
+
+<!-- AWARDS TAB -->
+<div class="tab-panel active" id="tab-awards">
+  <div class="kpi-grid">
+    <div class="kpi-card blue"><div class="kpi-label">Total Contracts</div><div class="kpi-value">184</div><div class="kpi-sub">Awarded in past 90 days</div></div>
+    <div class="kpi-card green"><div class="kpi-label">Total Obligated Value</div><div class="kpi-value">$77.1M</div><div class="kpi-sub">Across all LCNC platforms</div></div>
+    <div class="kpi-card purple"><div class="kpi-label">Top Buying Agency</div><div class="kpi-value" style="font-size:1.1rem;padding-top:6px;">Health and Human Services</div><div class="kpi-sub">$22.3M obligated</div></div>
+    <div class="kpi-card orange"><div class="kpi-label">Top Contractor</div><div class="kpi-value" style="font-size:0.9rem;padding-top:8px;">Carahsoft Technology Cor</div><div class="kpi-sub">$21.6M won</div></div>
+  </div>
+  <div class="platform-card"><div class="chart-title">Spend by Platform</div><div class="chart-container"><canvas id="platformChart"></canvas></div></div>
+  <div class="charts-grid">
+    <div class="chart-card"><div class="chart-title">Top Agencies by Spend</div><div class="chart-container"><canvas id="agencyChart"></canvas></div></div>
+    <div class="chart-card"><div class="chart-title">Top Contractors by Spend</div><div class="chart-container"><canvas id="vendorChart"></canvas></div></div>
+  </div>
+  <div class="table-card">
+    <div class="table-header">
+      <div class="table-title">Recent Awards <span style="color:#334155;font-size:0.75rem;text-transform:none;font-weight:400;">(60 of 184)</span></div>
+      <input type="text" class="search-box" placeholder="Filter by vendor, agency, description..." id="awardSearch" oninput="filterAwards()">
+    </div>
+    <div class="table-wrap">
+      <table><thead><tr>
+        <th onclick="sortTable('awardBody',0)">Award ID ↕</th>
+        <th onclick="sortTable('awardBody',1)">Contractor ↕</th>
+        <th onclick="sortTable('awardBody',2)">Amount ↕</th>
+        <th>Platform</th>
+        <th onclick="sortTable('awardBody',4)">Agency ↕</th>
+        <th onclick="sortTable('awardBody',5)">Date ↕</th>
+        <th>Description</th>
+      </tr></thead>
+      <tbody id="awardBody"><tr>
+<td><a href="https://www.usaspending.gov/award/CONT_AWD_70SBUR26C00000001_7003_-NONE-_-NONE-/" target="_blank" class="award-link">70SBUR26C00000001</a></td>
+<td class="vendor-cell">Sciolex Corporation</td>
+<td class="amount-cell">$17.8M</td>
+<td><span class="tag tag-creatio">Creatio</span></td>
+<td class="agency-cell">Dept. of Homeland Security</td>
+<td>2026-03-17</td>
+<td class="desc-cell" title="FIELD OFFICE SUPPORT SERVICES (FOSS) PROVIDES A VARIETY OF CLERICAL SUPPORT SUCH RECORDS/FILE MANAGEMENT, FILE CREATIONS, FILE AUDITS, MAIL OPERATIONS, CEREMONY SUPPORT, AND ASSISTING IN RESPONSES TO FREEDOM OF INFORMATION ACT REQUESTS.">FIELD OFFICE SUPPORT SERVICES (FOSS) PROVIDES A VARIETY OF CLERICAL SUPPORT SUCH RECORDS/FILE MANAGE...</td>
+</tr><tr>
+<td><a href="https://www.usaspending.gov/award/CONT_AWD_47HAA023F0039_4773_HHSN316201200011W_7529/" target="_blank" class="award-link">47HAA023F0039</a></td>
+<td class="vendor-cell">Cgi Federal Inc.</td>
+<td class="amount-cell">$8.7M</td>
+<td><span class="tag tag-pega">Pega</span></td>
+<td class="agency-cell">General Services Administration</td>
+<td>2025-12-31</td>
+<td class="desc-cell" title="PEGASUS HOSTING - FY10 FUNDING + ATLASSIAN EXTENSION">PEGASUS HOSTING - FY10 FUNDING + ATLASSIAN EXTENSION</td>
+</tr><tr>
+<td><a href="https://www.usaspending.gov/award/CONT_AWD_75P00125F80011_7570_47QTCA22A0008_4732/" target="_blank" class="award-link">75P00125F80011</a></td>
+<td class="vendor-cell">Carahsoft Technology Corp</td>
+<td class="amount-cell">$7.2M</td>
+<td><span class="tag tag-servicenow">ServiceNow</span></td>
+<td class="agency-cell">Dept. of Health and Human Services</td>
+<td>2026-02-27</td>
+<td class="desc-cell" title="SERVICENOW LICENSE SUBSCRIPTION">SERVICENOW LICENSE SUBSCRIPTION</td>
+</tr><tr>
+<td><a href="https://www.usaspending.gov/award/CONT_AWD_75N98026F90002_7529_47QTCA22A0008_4732/" target="_blank" class="award-link">75N98026F90002</a></td>
+<td class="vendor-cell">Carahsoft Technology Corp</td>
+<td class="amount-cell">$4.3M</td>
+<td><span class="tag tag-servicenow">ServiceNow</span></td>
+<td class="agency-cell">Dept. of Health and Human Services</td>
+<td>2026-02-27</td>
+<td class="desc-cell" title="SERVICENOW IT LICENSES">SERVICENOW IT LICENSES</td>
+</tr><tr>
+<td><a href="https://www.usaspending.gov/award/CONT_AWD_47PF5126F0009_4740_GS06Q16BQDU105_4732/" target="_blank" class="award-link">47PF5126F0009</a></td>
+<td class="vendor-cell">Electronic Metrology Laboratory, Llc</td>
+<td class="amount-cell">$3.8M</td>
+<td><span class="tag tag-pega">Pega</span></td>
+<td class="agency-cell">General Services Administration</td>
+<td>2026-01-30</td>
+<td class="desc-cell" title="ADMINISTRATIVE OBLIGATION FOR EK TO EP PEGASYS DOCUMENT NUMBER CORRECTION - OPERATION AND MAINTENANCE SERVICES FOR CONSUMER FINANCE PROTECTION BUREAU CFPB BUILDING DC1001ZZ, WASHINGTON, DC.">ADMINISTRATIVE OBLIGATION FOR EK TO EP PEGASYS DOCUMENT NUMBER CORRECTION - OPERATION AND MAINTENANC...</td>
+</tr><tr>
+<td><a href="https://www.usaspending.gov/award/CONT_AWD_75N92026F00001_7529_75N92025A00002_7529/" target="_blank" class="award-link">75N92026F00001</a></td>
+<td class="vendor-cell">Deloitte Consulting Llp</td>
+<td class="amount-cell">$3.5M</td>
+<td><span class="tag tag-servicenow">ServiceNow</span></td>
+<td class="agency-cell">Dept. of Health and Human Services</td>
+<td>2026-02-19</td>
+<td class="desc-cell" title="CALL ORDER TITLED &quot;NIH CIT SERVICENOW SUPPORT SERVICES&quot; AGAINST THE CLOUD PROFESSIONAL SUPPORT SERVICES (CPSS) BLANKET PURCHASE AGREEMENT (BPA)">CALL ORDER TITLED "NIH CIT SERVICENOW SUPPORT SERVICES" AGAINST THE CLOUD PROFESSIONAL SUPPORT SERVI...</td>
+</tr><tr>
+<td><a href="https://www.usaspending.gov/award/CONT_AWD_47QACA26F0071_4732_47QTSA25A0030_4732/" target="_blank" class="award-link">47QACA26F0071</a></td>
+<td class="vendor-cell">Excella, Llc</td>
+<td class="amount-cell">$2.7M</td>
+<td><span class="tag tag-power-platform">Power Platform</span></td>
+<td class="agency-cell">General Services Administration</td>
+<td>2026-01-26</td>
+<td class="desc-cell" title="HRS POWER BI POWER APPS DATABRICKS DEV SUPPORT FOR HRS PRODUCTS AND SERVICES CALL 1">HRS POWER BI POWER APPS DATABRICKS DEV SUPPORT FOR HRS PRODUCTS AND SERVICES CALL 1</td>
+</tr><tr>
+<td><a href="https://www.usaspending.gov/award/CONT_AWD_49100424F0245_4900_49100422A0002_4900/" target="_blank" class="award-link">49100424F0245</a></td>
+<td class="vendor-cell">Directviz Solutions, Llc</td>
+<td class="amount-cell">$2.7M</td>
+<td><span class="tag tag-servicenow">ServiceNow</span></td>
+<td class="agency-cell">National Science Foundation</td>
+<td>2026-03-18</td>
+<td class="desc-cell" title="SERVICENOW MANAGEMENT PLATFORM DEVELOPMENT AND MAINTENANCE SERVICES_REPLACE POSITIONS - OP2 EXERCISE">SERVICENOW MANAGEMENT PLATFORM DEVELOPMENT AND MAINTENANCE SERVICES_REPLACE POSITIONS - OP2 EXERCISE</td>
+</tr><tr>
+<td><a href="https://www.usaspending.gov/award/CONT_AWD_75N91023F90023_7529_47QTCA22A0008_4732/" target="_blank" class="award-link">75N91023F90023</a></td>
+<td class="vendor-cell">Carahsoft Technology Corp</td>
+<td class="amount-cell">$2.3M</td>
+<td><span class="tag tag-servicenow">ServiceNow</span></td>
+<td class="agency-cell">Dept. of Health and Human Services</td>
+<td>2026-01-08</td>
+<td class="desc-cell" title="SERVICENOW SOFTWARE LICENSING, MAINTENANCE AND USER SUPPORT - OPTION PERIOD 3">SERVICENOW SOFTWARE LICENSING, MAINTENANCE AND USER SUPPORT - OPTION PERIOD 3</td>
+</tr><tr>
+<td><a href="https://www.usaspending.gov/award/CONT_AWD_47QFDA26F0005_4732_47QTCA21A000R_4732/" target="_blank" class="award-link">47QFDA26F0005</a></td>
+<td class="vendor-cell">Carahsoft Technology Corp</td>
+<td class="amount-cell">$2.0M</td>
+<td><span class="tag tag-servicenow">ServiceNow</span></td>
+<td class="agency-cell">General Services Administration</td>
+<td>2026-01-23</td>
+<td class="desc-cell" title="SERVICENOW LICENSES BPA CALL">SERVICENOW LICENSES BPA CALL</td>
+</tr><tr>
+<td><a href="https://www.usaspending.gov/award/CONT_AWD_1305M326F0027_1330_47QTCB22D0001_4732/" target="_blank" class="award-link">1305M326F0027</a></td>
+<td class="vendor-cell">Miamitspi, Llc</td>
+<td class="amount-cell">$1.9M</td>
+<td><span class="tag tag-low-code">Low Code</span></td>
+<td class="agency-cell">Dept. of Commerce</td>
+<td>2026-03-19</td>
+<td class="desc-cell" title="NATIONAL MARINE FISHERIES SERVICE (NMFS) OFFICE OF THE CHIEF INFORMATION OFFICER (OCIO) GOOGLE CLOUD PLATFORM AND LOW CODE APPLICATION SUPPORT SERVICES">NATIONAL MARINE FISHERIES SERVICE (NMFS) OFFICE OF THE CHIEF INFORMATION OFFICER (OCIO) GOOGLE CLOUD...</td>
+</tr><tr>
+<td><a href="https://www.usaspending.gov/award/CONT_AWD_80TECH26F0013_8000_47QSWA18D008F_4732/" target="_blank" class="award-link">80TECH26F0013</a></td>
+<td class="vendor-cell">Carahsoft Technology Corp</td>
+<td class="amount-cell">$1.9M</td>
+<td><span class="tag tag-servicenow">ServiceNow</span></td>
+<td class="agency-cell">National Aeronautics and Space Administration</td>
+<td>2025-12-30</td>
+<td class="desc-cell" title="FY26 SERVICENOW RENEWAL">FY26 SERVICENOW RENEWAL</td>
+</tr><tr>
+<td><a href="https://www.usaspending.gov/award/CONT_AWD_75D30126C20823_7523_-NONE-_-NONE-/" target="_blank" class="award-link">75D30126C20823</a></td>
+<td class="vendor-cell">Tanaq Management Services Llc</td>
+<td class="amount-cell">$1.8M</td>
+<td><span class="tag tag-power-platform">Power Platform</span></td>
+<td class="agency-cell">Dept. of Health and Human Services</td>
+<td>2026-03-02</td>
+<td class="desc-cell" title="MICROSOFT 365 AND POWER PLATFORM SUPPORT, CYBERSECURITY, AND PRIVACY">MICROSOFT 365 AND POWER PLATFORM SUPPORT, CYBERSECURITY, AND PRIVACY</td>
+</tr><tr>
+<td><a href="https://www.usaspending.gov/award/CONT_AWD_205AE926F00039_2050_47QTCA22D00B2_4732/" target="_blank" class="award-link">205AE926F00039</a></td>
+<td class="vendor-cell">Intact Technology Inc</td>
+<td class="amount-cell">$1.6M</td>
+<td><span class="tag tag-servicenow">ServiceNow</span></td>
+<td class="agency-cell">Dept. of the Treasury</td>
+<td>2026-01-29</td>
+<td class="desc-cell" title="THE REQUIREMENT IS FOR SUPPORT IN TRANSITIONING FROM OPENTEXT/CISCO TECHNOLOGY INTEGRATED WITH SERVICENOW (IRWORKS) TO CISCO ONLY (APPDYNAMICS/SPLUNK) TO INTERFACE FOR AUTOMATED IT-TICKETING.">THE REQUIREMENT IS FOR SUPPORT IN TRANSITIONING FROM OPENTEXT/CISCO TECHNOLOGY INTEGRATED WITH SERVI...</td>
+</tr><tr>
+<td><a href="https://www.usaspending.gov/award/CONT_AWD_697DCK26F00110_6920_697DCK22D00001_6920/" target="_blank" class="award-link">697DCK26F00110</a></td>
+<td class="vendor-cell">Cdw Government Llc</td>
+<td class="amount-cell">$1.5M</td>
+<td><span class="tag tag-servicenow">ServiceNow</span></td>
+<td class="agency-cell">Dept. of Transportation</td>
+<td>2026-02-26</td>
+<td class="desc-cell" title="FY26 SERVICENOW RENEWAL FOR ESC">FY26 SERVICENOW RENEWAL FOR ESC</td>
+</tr><tr>
+<td><a href="https://www.usaspending.gov/award/CONT_AWD_1331L526F13OS0071_1301_1331L524A13ES0006_1301/" target="_blank" class="award-link">1331L526F13OS0071</a></td>
+<td class="vendor-cell">Thundercat Technology, Llc</td>
+<td class="amount-cell">$1.3M</td>
+<td><span class="tag tag-servicenow">ServiceNow</span></td>
+<td class="agency-cell">Dept. of Commerce</td>
+<td>2026-02-27</td>
+<td class="desc-cell" title="SERVICENOW LICENSES">SERVICENOW LICENSES</td>
+</tr><tr>
+<td><a href="https://www.usaspending.gov/award/CONT_AWD_7571TE26F66005_7571_75F40120A00033_7524/" target="_blank" class="award-link">7571TE26F66005</a></td>
+<td class="vendor-cell">Deloitte Consulting Llp</td>
+<td class="amount-cell">$1.2M</td>
+<td><span class="tag tag-servicenow">ServiceNow</span></td>
+<td class="agency-cell">Dept. of Health and Human Services</td>
+<td>2026-03-09</td>
+<td class="desc-cell" title="OPERATIONS AND MAINTENANCE FOR THE FDA ENTERPRISE APPLICANT TRACKING LIFECYCLE AND ANALYSIS SOLUTION (ATLAS) ON THE SERVICENOW PLATFORM.">OPERATIONS AND MAINTENANCE FOR THE FDA ENTERPRISE APPLICANT TRACKING LIFECYCLE AND ANALYSIS SOLUTION...</td>
+</tr><tr>
+<td><a href="https://www.usaspending.gov/award/CONT_AWD_77344425F0038_7700_47QTCB22D0317_4732/" target="_blank" class="award-link">77344425F0038</a></td>
+<td class="vendor-cell">I Tech Ag Llc</td>
+<td class="amount-cell">$1.2M</td>
+<td><span class="tag tag-servicenow">ServiceNow</span></td>
+<td class="agency-cell">U.S. International Development Finance Corporation</td>
+<td>2026-03-09</td>
+<td class="desc-cell" title="SERVICENOW PROFESSIONAL SERVICES - EXERCISE OPTION YEAR 1">SERVICENOW PROFESSIONAL SERVICES - EXERCISE OPTION YEAR 1</td>
+</tr><tr>
+<td><a href="https://www.usaspending.gov/award/CONT_AWD_2033H626F00041_2036_2032H520A00026_2050/" target="_blank" class="award-link">2033H626F00041</a></td>
+<td class="vendor-cell">Carahsoft Technology Corp</td>
+<td class="amount-cell">$1.2M</td>
+<td><span class="tag tag-servicenow">ServiceNow</span></td>
+<td class="agency-cell">Dept. of the Treasury</td>
+<td>2025-12-29</td>
+<td class="desc-cell" title="2032H520A00026 - ISS ANNUAL ESM SERVICENOW LICENSE RENEWALS UNDER TREASURY-WIDE BPA">2032H520A00026 - ISS ANNUAL ESM SERVICENOW LICENSE RENEWALS UNDER TREASURY-WIDE BPA</td>
+</tr><tr>
+<td><a href="https://www.usaspending.gov/award/CONT_AWD_28321325FDS030155_2800_SS001760018_2800/" target="_blank" class="award-link">28321325FDS030155</a></td>
+<td class="vendor-cell">Cgi Federal Inc.</td>
+<td class="amount-cell">$1.0M</td>
+<td><span class="tag tag-servicenow">ServiceNow</span></td>
+<td class="agency-cell">Social Security Administration</td>
+<td>2026-03-10</td>
+<td class="desc-cell" title="THE PURPOSE OF THIS MODIFICATION IS TO OBLIGATE FUNDING FOR INFORMATION SECURITY SERVICENOW SUPPORT SERVICES.">THE PURPOSE OF THIS MODIFICATION IS TO OBLIGATE FUNDING FOR INFORMATION SECURITY SERVICENOW SUPPORT ...</td>
+</tr><tr>
+<td><a href="https://www.usaspending.gov/award/CONT_AWD_31310025F0020_3100_31310021A0005_3100/" target="_blank" class="award-link">31310025F0020</a></td>
+<td class="vendor-cell">Oasis Systems, Llc</td>
+<td class="amount-cell">$979K</td>
+<td><span class="tag tag-creatio">Creatio</span></td>
+<td class="agency-cell">Nuclear Regulatory Commission</td>
+<td>2026-03-12</td>
+<td class="desc-cell" title="TO ESTABLISH A NEW BPA CALL FOR THE CYBERSECURITY CONTRACT 31310021A0005. THE NEW BPA CALL WILL INCLUDE THE 2026 ROP CYBERSECURITY INSPECTIONS, THE CREATION OF THE FUNDAMENTALS BOOK, AND COMPLETION OF THE VULNERABILITY MANAGEMENT TASK WITH THE OFFICE">TO ESTABLISH A NEW BPA CALL FOR THE CYBERSECURITY CONTRACT 31310021A0005. THE NEW BPA CALL WILL INCL...</td>
+</tr><tr>
+<td><a href="https://www.usaspending.gov/award/CONT_AWD_89233124FNA400602_8900_NNG15SC27B_8000/" target="_blank" class="award-link">89233124FNA400602</a></td>
+<td class="vendor-cell">Carahsoft Technology Corp</td>
+<td class="amount-cell">$959K</td>
+<td><span class="tag tag-appian">Appian</span></td>
+<td class="agency-cell">Dept. of Energy</td>
+<td>2026-03-02</td>
+<td class="desc-cell" title="APPIAN SOFTWARE SYSTEM ENHANCEMENT, OPERATIONS AND MAINTENANCE">APPIAN SOFTWARE SYSTEM ENHANCEMENT, OPERATIONS AND MAINTENANCE</td>
+</tr><tr>
+<td><a href="https://www.usaspending.gov/award/CONT_AWD_31310022F0026_3100_NNG15SD27B_8000/" target="_blank" class="award-link">31310022F0026</a></td>
+<td class="vendor-cell">V3Gate, Llc</td>
+<td class="amount-cell">$946K</td>
+<td><span class="tag tag-servicenow">ServiceNow</span></td>
+<td class="agency-cell">Nuclear Regulatory Commission</td>
+<td>2026-03-05</td>
+<td class="desc-cell" title="PURCHASE OF SERVICENOW LICENSES AND ASSOCIATED SUPPORT">PURCHASE OF SERVICENOW LICENSES AND ASSOCIATED SUPPORT</td>
+</tr><tr>
+<td><a href="https://www.usaspending.gov/award/CONT_AWD_89233124FNA400602_8900_NNG15SC27B_8000/" target="_blank" class="award-link">89233124FNA400602</a></td>
+<td class="vendor-cell">Carahsoft Technology Corp</td>
+<td class="amount-cell">$900K</td>
+<td><span class="tag tag-appian">Appian</span></td>
+<td class="agency-cell">Dept. of Energy</td>
+<td>2026-02-05</td>
+<td class="desc-cell" title="APPIAN SOFTWARE SYSTEM ENHANCEMENT, OPERATIONS AND MAINTENANCE">APPIAN SOFTWARE SYSTEM ENHANCEMENT, OPERATIONS AND MAINTENANCE</td>
+</tr><tr>
+<td><a href="https://www.usaspending.gov/award/CONT_AWD_2031JW25F00033_2046_2031JW25A00002_2046/" target="_blank" class="award-link">2031JW25F00033</a></td>
+<td class="vendor-cell">Zartek Solutions Llc</td>
+<td class="amount-cell">$799K</td>
+<td><span class="tag tag-servicenow">ServiceNow</span></td>
+<td class="agency-cell">Dept. of the Treasury</td>
+<td>2026-01-30</td>
+<td class="desc-cell" title="SERVICENOW BPA ORDER FOR ENTERPRISE SERVICE MANAGEMENT (ESM - GETHELP) OPERATIONS & MAINTENANCE (O&M), MODIFICATION TO EXERCISE OPTION PERIOD 1.">SERVICENOW BPA ORDER FOR ENTERPRISE SERVICE MANAGEMENT (ESM - GETHELP) OPERATIONS & MAINTENANCE (O&M...</td>
+</tr><tr>
+<td><a href="https://www.usaspending.gov/award/CONT_AWD_29FTC122F0017_2900_29FTC118A0009_2900/" target="_blank" class="award-link">29FTC122F0017</a></td>
+<td class="vendor-cell">Leidos, Inc.</td>
+<td class="amount-cell">$750K</td>
+<td><span class="tag tag-servicenow">ServiceNow</span></td>
+<td class="agency-cell">Federal Trade Commission</td>
+<td>2026-03-11</td>
+<td class="desc-cell" title="TASK ORDER 8 OY4- SERVICENOW SERVICES FOR ITSM, HRSD, NUVOLO,  PLATFORM SUPPORT, ISSO SUPPORT AND FUTURE MODULES">TASK ORDER 8 OY4- SERVICENOW SERVICES FOR ITSM, HRSD, NUVOLO,  PLATFORM SUPPORT, ISSO SUPPORT AND FU...</td>
+</tr><tr>
+<td><a href="https://www.usaspending.gov/award/CONT_AWD_75P00122F80039_7570_75N98120D00242_7529/" target="_blank" class="award-link">75P00122F80039</a></td>
+<td class="vendor-cell">At-Impact Llc</td>
+<td class="amount-cell">$745K</td>
+<td><span class="tag tag-servicenow">ServiceNow</span></td>
+<td class="agency-cell">Dept. of Health and Human Services</td>
+<td>2026-02-10</td>
+<td class="desc-cell" title="SERVICENOW ADMINISTRATION, DEVELOPMENT AND CONFIGURATION SERVICES.">SERVICENOW ADMINISTRATION, DEVELOPMENT AND CONFIGURATION SERVICES.</td>
+</tr><tr>
+<td><a href="https://www.usaspending.gov/award/CONT_AWD_20341523F00038_2036_NNG15SD26B_8000/" target="_blank" class="award-link">20341523F00038</a></td>
+<td class="vendor-cell">Thundercat Technology, Llc</td>
+<td class="amount-cell">$707K</td>
+<td><span class="tag tag-servicenow">ServiceNow</span></td>
+<td class="agency-cell">Dept. of the Treasury</td>
+<td>2026-03-19</td>
+<td class="desc-cell" title="SERVICENOW SUPPORT - EXERCISE OPTION YEAR 3">SERVICENOW SUPPORT - EXERCISE OPTION YEAR 3</td>
+</tr><tr>
+<td><a href="https://www.usaspending.gov/award/CONT_AWD_2031JW26F00028_2046_2031JW25A00002_2046/" target="_blank" class="award-link">2031JW26F00028</a></td>
+<td class="vendor-cell">Zartek Solutions Llc</td>
+<td class="amount-cell">$691K</td>
+<td><span class="tag tag-servicenow">ServiceNow</span></td>
+<td class="agency-cell">Dept. of the Treasury</td>
+<td>2026-01-02</td>
+<td class="desc-cell" title="SERVICENOW BPA ORDER FOR CUSTOMER SERVICE MANAGEMENT (CSM) OPERATIONS AND MAINTENANCE (O&M)">SERVICENOW BPA ORDER FOR CUSTOMER SERVICE MANAGEMENT (CSM) OPERATIONS AND MAINTENANCE (O&M)</td>
+</tr><tr>
+<td><a href="https://www.usaspending.gov/award/CONT_AWD_69319526PO00001_6955_-NONE-_-NONE-/" target="_blank" class="award-link">69319526PO00001</a></td>
+<td class="vendor-cell">Dlt Solutions, Llc</td>
+<td class="amount-cell">$645K</td>
+<td><span class="tag tag-appian">Appian</span></td>
+<td class="agency-cell">Dept. of Transportation</td>
+<td>2025-12-30</td>
+<td class="desc-cell" title="PURCHASE/RENEW THE APPIAN PLATFORM HARDWARE SUBSCRIPTION, APPIAN CLOUD HW.">PURCHASE/RENEW THE APPIAN PLATFORM HARDWARE SUBSCRIPTION, APPIAN CLOUD HW.</td>
+</tr><tr>
+<td><a href="https://www.usaspending.gov/award/CONT_AWD_9531CB25F0001_955F_47QTCB21D0090_4732/" target="_blank" class="award-link">9531CB25F0001</a></td>
+<td class="vendor-cell">Golden It Llc</td>
+<td class="amount-cell">$604K</td>
+<td><span class="tag tag-power-platform">Power Platform</span></td>
+<td class="agency-cell">Consumer Financial Protection Bureau</td>
+<td>2026-01-23</td>
+<td class="desc-cell" title="MICROSOFT CLOUD OFFICE AND POWER PLATFORM SUPPORT SERVICES - FUNDING MOD">MICROSOFT CLOUD OFFICE AND POWER PLATFORM SUPPORT SERVICES - FUNDING MOD</td>
+</tr><tr>
+<td><a href="https://www.usaspending.gov/award/CONT_AWD_9531CB25F0003_955F_47QTCB21D0427_4732/" target="_blank" class="award-link">9531CB25F0003</a></td>
+<td class="vendor-cell">A1Fedimpact,Llc</td>
+<td class="amount-cell">$604K</td>
+<td><span class="tag tag-servicenow">ServiceNow</span></td>
+<td class="agency-cell">Consumer Financial Protection Bureau</td>
+<td>2026-01-27</td>
+<td class="desc-cell" title="SERVICENOW SUPPORT SERVICES IAW PWS - FUNDING MOD">SERVICENOW SUPPORT SERVICES IAW PWS - FUNDING MOD</td>
+</tr><tr>
+<td><a href="https://www.usaspending.gov/award/CONT_AWD_36C24626N0213_3600_36C24623D0001_3600/" target="_blank" class="award-link">36C24626N0213</a></td>
+<td class="vendor-cell">Cosmetic Creations Dental Studio Llc</td>
+<td class="amount-cell">$510K</td>
+<td><span class="tag tag-other">Other</span></td>
+<td class="agency-cell">Dept. of Veterans Affairs</td>
+<td>2026-02-10</td>
+<td class="desc-cell" title="DENTAL LAB SVC FOR REMOVABLE DENTURE PROSTHETICS">DENTAL LAB SVC FOR REMOVABLE DENTURE PROSTHETICS</td>
+</tr><tr>
+<td><a href="https://www.usaspending.gov/award/CONT_AWD_15A00026FAQA00042_1560_NNG15SD92B_8000/" target="_blank" class="award-link">15A00026FAQA00042</a></td>
+<td class="vendor-cell">Technology Solutions Provider, Llc</td>
+<td class="amount-cell">$453K</td>
+<td><span class="tag tag-pega">Pega</span></td>
+<td class="agency-cell">Dept. of Justice</td>
+<td>2026-03-16</td>
+<td class="desc-cell" title="PEGA SOFTWARE MAINTENANCE AND SUPPORT RENEWAL">PEGA SOFTWARE MAINTENANCE AND SUPPORT RENEWAL</td>
+</tr><tr>
+<td><a href="https://www.usaspending.gov/award/CONT_AWD_89503026FWA401133_8900_NNG15SC82B_8000/" target="_blank" class="award-link">89503026FWA401133</a></td>
+<td class="vendor-cell">New Tech Solutions, Inc.</td>
+<td class="amount-cell">$411K</td>
+<td><span class="tag tag-servicenow">ServiceNow</span></td>
+<td class="agency-cell">Dept. of Energy</td>
+<td>2026-02-26</td>
+<td class="desc-cell" title="FY26 AND FY27 LICENSE RENEWAL FOR SERVICENOW LICENSE AND INSTANCES MAINTENANCE">FY26 AND FY27 LICENSE RENEWAL FOR SERVICENOW LICENSE AND INSTANCES MAINTENANCE</td>
+</tr><tr>
+<td><a href="https://www.usaspending.gov/award/CONT_AWD_28321326FA0010078_2800_28321325A00040016_2800/" target="_blank" class="award-link">28321326FA0010078</a></td>
+<td class="vendor-cell">Carahsoft Technology Corp</td>
+<td class="amount-cell">$398K</td>
+<td><span class="tag tag-servicenow">ServiceNow</span></td>
+<td class="agency-cell">Social Security Administration</td>
+<td>2026-03-27</td>
+<td class="desc-cell" title="SUBSCRIPTIONS TO SERVICENOW SOFTWARE.">SUBSCRIPTIONS TO SERVICENOW SOFTWARE.</td>
+</tr><tr>
+<td><a href="https://www.usaspending.gov/award/CONT_AWD_2031JW26F00015_2046_2032H520A00026_2050/" target="_blank" class="award-link">2031JW26F00015</a></td>
+<td class="vendor-cell">Carahsoft Technology Corp</td>
+<td class="amount-cell">$373K</td>
+<td><span class="tag tag-servicenow">ServiceNow</span></td>
+<td class="agency-cell">Dept. of the Treasury</td>
+<td>2026-01-30</td>
+<td class="desc-cell" title="SERVICENOW SOFTWARE LICENSE RENEWALS">SERVICENOW SOFTWARE LICENSE RENEWALS</td>
+</tr><tr>
+<td><a href="https://www.usaspending.gov/award/CONT_AWD_75N98126F00001_7529_75N98120D00135_7529/" target="_blank" class="award-link">75N98126F00001</a></td>
+<td class="vendor-cell">Biswas Information Technology Solutions Inc</td>
+<td class="amount-cell">$371K</td>
+<td><span class="tag tag-creatio">Creatio</span></td>
+<td class="agency-cell">Dept. of Health and Human Services</td>
+<td>2026-02-27</td>
+<td class="desc-cell" title="THIS TASK ORDER PROVIDES SERVICES TO SUPPORT THE NATIONAL INSTITUTES OF HEALTH (NIH) NEUROBIOBANK (NBB) BIOSPECIMEN DATABASE AND WEB PORTAL. AS FUNDING BECOMES AVAILABLE, AND AS AN OPTIONAL TASK, THIS ACQUISITION MAY ALSO SUPPORT THE CREATION AND MAI">THIS TASK ORDER PROVIDES SERVICES TO SUPPORT THE NATIONAL INSTITUTES OF HEALTH (NIH) NEUROBIOBANK (N...</td>
+</tr><tr>
+<td><a href="https://www.usaspending.gov/award/CONT_AWD_89603026F0012_8960_NNG15SD29B_8000/" target="_blank" class="award-link">89603026F0012</a></td>
+<td class="vendor-cell">Lancer Information Solutions, Llc</td>
+<td class="amount-cell">$371K</td>
+<td><span class="tag tag-servicenow">ServiceNow</span></td>
+<td class="agency-cell">Dept. of Energy</td>
+<td>2026-02-11</td>
+<td class="desc-cell" title="SERVICENOW PLATFORM LICENSES">SERVICENOW PLATFORM LICENSES</td>
+</tr><tr>
+<td><a href="https://www.usaspending.gov/award/CONT_AWD_75N92026F00001_7529_HHSN316201500041W_7529/" target="_blank" class="award-link">75N92026F00001</a></td>
+<td class="vendor-cell">Advanced Computer Concepts, Inc.</td>
+<td class="amount-cell">$351K</td>
+<td><span class="tag tag-servicenow">ServiceNow</span></td>
+<td class="agency-cell">Dept. of Health and Human Services</td>
+<td>2026-02-18</td>
+<td class="desc-cell" title="SERVICENOW LICENSES, SOFTWARE, MAINTENANCE, AND PRODUCT SUPPORT ON BEHALF OF CSR">SERVICENOW LICENSES, SOFTWARE, MAINTENANCE, AND PRODUCT SUPPORT ON BEHALF OF CSR</td>
+</tr><tr>
+<td><a href="https://www.usaspending.gov/award/CONT_AWD_75N98026F00001_7529_75N98119D00090_7529/" target="_blank" class="award-link">75N98026F00001</a></td>
+<td class="vendor-cell">Biswas Information Technology Solutions Inc</td>
+<td class="amount-cell">$350K</td>
+<td><span class="tag tag-power-platform">Power Platform</span></td>
+<td class="agency-cell">Dept. of Health and Human Services</td>
+<td>2026-02-09</td>
+<td class="desc-cell" title="THE NIH OALM IT PROGRAM BRANCH (ITPB) PROVIDES IT SUPPORT TO THE OALM PROGRAM OFFICES IN THE PLANNING, DEVELOPMENT, DELIVERY, AND SUPPORT OF TECHNOLOGY SERVICES.  ITPB USES M365, SHAREPOINT ONLINE, AND POWER PLATFORM TO DELIVER RIGHT-SIZED, LOW-CODE">THE NIH OALM IT PROGRAM BRANCH (ITPB) PROVIDES IT SUPPORT TO THE OALM PROGRAM OFFICES IN THE PLANNIN...</td>
+</tr><tr>
+<td><a href="https://www.usaspending.gov/award/CONT_AWD_68HERF26F0045_6800_68HERC25D0012_6800/" target="_blank" class="award-link">68HERF26F0045</a></td>
+<td class="vendor-cell">Pegasus Technical Services, Inc</td>
+<td class="amount-cell">$297K</td>
+<td><span class="tag tag-other">Other</span></td>
+<td class="agency-cell">Environmental Protection Agency</td>
+<td>2026-03-12</td>
+<td class="desc-cell" title="R425 - GROUNDWATER SCIENCE LABORATORY BRANCH (GSLB) ORGANIC & PFAS ANALYSES">R425 - GROUNDWATER SCIENCE LABORATORY BRANCH (GSLB) ORGANIC & PFAS ANALYSES</td>
+</tr><tr>
+<td><a href="https://www.usaspending.gov/award/CONT_AWD_12639526F0120_12K3_12639523A0037_12K3/" target="_blank" class="award-link">12639526F0120</a></td>
+<td class="vendor-cell">Icf Incorporated, L.L.C.</td>
+<td class="amount-cell">$258K</td>
+<td><span class="tag tag-servicenow">ServiceNow</span></td>
+<td class="agency-cell">Dept. of Agriculture</td>
+<td>2025-12-30</td>
+<td class="desc-cell" title="FY26-AMS-RG-FTPP-1_SNOW_LICENSE_EPACA THIS PURCHASE IS FOR SERVICENOW FULFILLER AND MODULE SUBSCRIPTION LICENSES.">FY26-AMS-RG-FTPP-1_SNOW_LICENSE_EPACA THIS PURCHASE IS FOR SERVICENOW FULFILLER AND MODULE SUBSCRIPT...</td>
+</tr><tr>
+<td><a href="https://www.usaspending.gov/award/CONT_AWD_68HERF26F0050_6800_68HERC25D0012_6800/" target="_blank" class="award-link">68HERF26F0050</a></td>
+<td class="vendor-cell">Pegasus Technical Services, Inc</td>
+<td class="amount-cell">$249K</td>
+<td><span class="tag tag-other">Other</span></td>
+<td class="agency-cell">Environmental Protection Agency</td>
+<td>2026-03-10</td>
+<td class="desc-cell" title="R425 - SUPPORT OF WASTE, MATERIALS, AND CONTAMINATION MANAGEMENT">R425 - SUPPORT OF WASTE, MATERIALS, AND CONTAMINATION MANAGEMENT</td>
+</tr><tr>
+<td><a href="https://www.usaspending.gov/award/CONT_AWD_36C10B24F0107_3600_NNG15SD21B_8000/" target="_blank" class="award-link">36C10B24F0107</a></td>
+<td class="vendor-cell">Fedstore Corporation</td>
+<td class="amount-cell">$245K</td>
+<td><span class="tag tag-pega">Pega</span></td>
+<td class="agency-cell">Dept. of Veterans Affairs</td>
+<td>2025-12-29</td>
+<td class="desc-cell" title="MODIFICATION P00003 TO EXERCISE OPTION PERIOD 1 OPTIONAL TASKS FOR 350 ADDITIONAL USER LICENSES FOR PEGA SOFTWARE AND MAINTENANCE.">MODIFICATION P00003 TO EXERCISE OPTION PERIOD 1 OPTIONAL TASKS FOR 350 ADDITIONAL USER LICENSES FOR ...</td>
+</tr><tr>
+<td><a href="https://www.usaspending.gov/award/CONT_AWD_68HERF26F0039_6800_68HERC25D0012_6800/" target="_blank" class="award-link">68HERF26F0039</a></td>
+<td class="vendor-cell">Pegasus Technical Services, Inc</td>
+<td class="amount-cell">$241K</td>
+<td><span class="tag tag-other">Other</span></td>
+<td class="agency-cell">Environmental Protection Agency</td>
+<td>2026-02-13</td>
+<td class="desc-cell" title="R425 - RESEARCH LABORATORY SUPPORT SERVICES FOR OASES, ESD AT CENTER HILL RESEARCH FACILITY">R425 - RESEARCH LABORATORY SUPPORT SERVICES FOR OASES, ESD AT CENTER HILL RESEARCH FACILITY</td>
+</tr><tr>
+<td><a href="https://www.usaspending.gov/award/CONT_AWD_91990026F0009_9100_NNG15SC30B_8000/" target="_blank" class="award-link">91990026F0009</a></td>
+<td class="vendor-cell">Countertrade Products, Inc.</td>
+<td class="amount-cell">$238K</td>
+<td><span class="tag tag-servicenow">ServiceNow</span></td>
+<td class="agency-cell">Dept. of Education</td>
+<td>2025-12-30</td>
+<td class="desc-cell" title="THE PURPOSE OF THIS ACTION IS TO PROCURE SERVICENOW INFORMATION TECHNOLOGY BUSINESS MANAGEMENT (ITBM) LICENSES. SERVICENOW ITBM IS A CLOUD-BASED INFORMATION TECHNOLOGY (IT) SERVICE MANAGEMENT SYSTEM BUILT ON IT INFRASTRUCTURE LIBRARY (ITIL). THESE SH">THE PURPOSE OF THIS ACTION IS TO PROCURE SERVICENOW INFORMATION TECHNOLOGY BUSINESS MANAGEMENT (ITBM...</td>
+</tr><tr>
+<td><a href="https://www.usaspending.gov/award/CONT_AWD_77344426C0001_7700_-NONE-_-NONE-/" target="_blank" class="award-link">77344426C0001</a></td>
+<td class="vendor-cell">Liona Enterprises Inc</td>
+<td class="amount-cell">$206K</td>
+<td><span class="tag tag-creatio">Creatio</span></td>
+<td class="agency-cell">U.S. International Development Finance Corporation</td>
+<td>2026-02-20</td>
+<td class="desc-cell" title="DFC REQUIRES HIGH-QUALITY LIVE PRODUCTION AND CREATIVE SERVICES TO SUPPORT ITS AUDIO-VISUAL COMMUNICATIONS MISSION. THESE SERVICES INCLUDE, BUT NOT LIMITED TO, SOCIAL MEDIA CONTENT CREATION, LIVE STREAMING EVENTS, RECORDED MESSAGING, AND EXECUTIVE-LE">DFC REQUIRES HIGH-QUALITY LIVE PRODUCTION AND CREATIVE SERVICES TO SUPPORT ITS AUDIO-VISUAL COMMUNIC...</td>
+</tr><tr>
+<td><a href="https://www.usaspending.gov/award/CONT_AWD_1333ND26FNB640011_1341_1333ND24DNB630018_1341/" target="_blank" class="award-link">1333ND26FNB640011</a></td>
+<td class="vendor-cell">Fedwriters, Inc.</td>
+<td class="amount-cell">$194K</td>
+<td><span class="tag tag-creatio">Creatio</span></td>
+<td class="agency-cell">Dept. of Commerce</td>
+<td>2026-02-09</td>
+<td class="desc-cell" title="OU63-FY26-044-NEW - MASS SPECTROMETRY LIBRARY CREATION SUPPORT">OU63-FY26-044-NEW - MASS SPECTROMETRY LIBRARY CREATION SUPPORT</td>
+</tr><tr>
+<td><a href="https://www.usaspending.gov/award/CONT_AWD_1333ND25FNB640102_1341_1333ND24DNB630018_1341/" target="_blank" class="award-link">1333ND25FNB640102</a></td>
+<td class="vendor-cell">Fedwriters, Inc.</td>
+<td class="amount-cell">$191K</td>
+<td><span class="tag tag-creatio">Creatio</span></td>
+<td class="agency-cell">Dept. of Commerce</td>
+<td>2026-03-16</td>
+<td class="desc-cell" title="OU63-26-056 OPT EXERCISE OPTION CLIN 1001 TO CONTINUE THE WORK OF SUPPORT SERVICES FOR THE MS LIBRARY CREATION.">OU63-26-056 OPT EXERCISE OPTION CLIN 1001 TO CONTINUE THE WORK OF SUPPORT SERVICES FOR THE MS LIBRAR...</td>
+</tr><tr>
+<td><a href="https://www.usaspending.gov/award/CONT_AWD_68HERF26F0010_6800_68HERC25D0012_6800/" target="_blank" class="award-link">68HERF26F0010</a></td>
+<td class="vendor-cell">Pegasus Technical Services, Inc</td>
+<td class="amount-cell">$190K</td>
+<td><span class="tag tag-other">Other</span></td>
+<td class="agency-cell">Environmental Protection Agency</td>
+<td>2026-03-05</td>
+<td class="desc-cell" title="R425 - OIL SPILL PREPAREDNESS, RESPONSE AND REMEDIATION RESEARCH">R425 - OIL SPILL PREPAREDNESS, RESPONSE AND REMEDIATION RESEARCH</td>
+</tr><tr>
+<td><a href="https://www.usaspending.gov/award/CONT_AWD_12314423F0667_1205_47QTCA21D002F_4732/" target="_blank" class="award-link">12314423F0667</a></td>
+<td class="vendor-cell">Ondaro Llc</td>
+<td class="amount-cell">$170K</td>
+<td><span class="tag tag-servicenow">ServiceNow</span></td>
+<td class="agency-cell">Dept. of Agriculture</td>
+<td>2026-02-26</td>
+<td class="desc-cell" title="FPAC SERVICENOW MISSION SUPPORT SERVICES O&M AND DME">FPAC SERVICENOW MISSION SUPPORT SERVICES O&M AND DME</td>
+</tr><tr>
+<td><a href="https://www.usaspending.gov/award/CONT_AWD_36C24126P0193_3600_-NONE-_-NONE-/" target="_blank" class="award-link">36C24126P0193</a></td>
+<td class="vendor-cell">Government Scientific Source Inc</td>
+<td class="amount-cell">$167K</td>
+<td><span class="tag tag-pega">Pega</span></td>
+<td class="agency-cell">Dept. of Veterans Affairs</td>
+<td>2026-02-10</td>
+<td class="desc-cell" title="LEICA MICROSYSTEMS HISTOCORE PEGASUS, ARCADIA C PLATE, AUTOCUT MICROTOME">LEICA MICROSYSTEMS HISTOCORE PEGASUS, ARCADIA C PLATE, AUTOCUT MICROTOME</td>
+</tr><tr>
+<td><a href="https://www.usaspending.gov/award/CONT_AWD_697DCK26F00108_6920_697DCK22D00002_6920/" target="_blank" class="award-link">697DCK26F00108</a></td>
+<td class="vendor-cell">Microtechnologies Llc</td>
+<td class="amount-cell">$164K</td>
+<td><span class="tag tag-pega">Pega</span></td>
+<td class="agency-cell">Dept. of Transportation</td>
+<td>2025-12-30</td>
+<td class="desc-cell" title="PEGA CLOUD FOR GOVERNMENT.">PEGA CLOUD FOR GOVERNMENT.</td>
+</tr><tr>
+<td><a href="https://www.usaspending.gov/award/CONT_AWD_15JPPS26F00000028_1501_NNG15SC82B_8000/" target="_blank" class="award-link">15JPPS26F00000028</a></td>
+<td class="vendor-cell">New Tech Solutions, Inc.</td>
+<td class="amount-cell">$152K</td>
+<td><span class="tag tag-servicenow">ServiceNow</span></td>
+<td class="agency-cell">Dept. of Justice</td>
+<td>2026-01-16</td>
+<td class="desc-cell" title="CO: RAYCELA SIMMS COR: ANDREW LYDON DESCRIPTION: FPI - NEW SERVICENOW ITSM LICENSES AMOUNT: $152,491.48 POP: TBD - ~12/23/2025 - 12/22/2026">CO: RAYCELA SIMMS COR: ANDREW LYDON DESCRIPTION: FPI - NEW SERVICENOW ITSM LICENSES AMOUNT: $152,491...</td>
+</tr><tr>
+<td><a href="https://www.usaspending.gov/award/CONT_AWD_68HERC25F0106_6800_68HERC20D0029_6800/" target="_blank" class="award-link">68HERC25F0106</a></td>
+<td class="vendor-cell">Pegasus Technical Services, Inc</td>
+<td class="amount-cell">$145K</td>
+<td><span class="tag tag-other">Other</span></td>
+<td class="agency-cell">Environmental Protection Agency</td>
+<td>2026-01-09</td>
+<td class="desc-cell" title="R425 - EVALUATION OF NON-THERMAL GAC REGENERATION METHODS FOR PFAS FOR GUAM AND NORTHERN MARIANAS ISLANDS">R425 - EVALUATION OF NON-THERMAL GAC REGENERATION METHODS FOR PFAS FOR GUAM AND NORTHERN MARIANAS IS...</td>
+</tr><tr>
+<td><a href="https://www.usaspending.gov/award/CONT_AWD_89233124FNA400607_8900_NNG15SD60B_8000/" target="_blank" class="award-link">89233124FNA400607</a></td>
+<td class="vendor-cell">Advanced Computer Concepts, Inc.</td>
+<td class="amount-cell">$139K</td>
+<td><span class="tag tag-servicenow">ServiceNow</span></td>
+<td class="agency-cell">Dept. of Energy</td>
+<td>2026-03-13</td>
+<td class="desc-cell" title="BRAND NAME ONLY FOR CARAHSOFT, SERVICENOW ADMINISTRATIVE SERVICE RENEWAL.  THIS IS OST'S INSTANCE OF THE FEDRAMP APPROVED CLOUD-BASED VIRTUAL HELPDESK, PROJECT MANAGEMENT, AND AUTOMATED WORKFLOW PROCESS SYSTEM USED AT OST. IT IS THE SAME PLATFOR">BRAND NAME ONLY FOR CARAHSOFT, SERVICENOW ADMINISTRATIVE SERVICE RENEWAL.  THIS IS OST'S INSTANCE OF...</td>
+</tr><tr>
+<td><a href="https://www.usaspending.gov/award/CONT_AWD_68HERF26F0024_6800_68HERC25D0012_6800/" target="_blank" class="award-link">68HERF26F0024</a></td>
+<td class="vendor-cell">Pegasus Technical Services, Inc</td>
+<td class="amount-cell">$135K</td>
+<td><span class="tag tag-other">Other</span></td>
+<td class="agency-cell">Environmental Protection Agency</td>
+<td>2026-01-05</td>
+<td class="desc-cell" title="R425 - ANALYTICAL SUPPORT IN AREAS OF CONTAMINATED SITES MANAGEMENT.  REGION 7 TSMD SITES - ORONOGO-DUENWEG MINING BELT - CHEROKEE COUNTY MINES - NEWTON COUNTY MINE TAILINGS">R425 - ANALYTICAL SUPPORT IN AREAS OF CONTAMINATED SITES MANAGEMENT.  REGION 7 TSMD SITES - ORONOGO-...</td>
+</tr><tr>
+<td><a href="https://www.usaspending.gov/award/CONT_AWD_91990021P0001_9100_-NONE-_-NONE-/" target="_blank" class="award-link">91990021P0001</a></td>
+<td class="vendor-cell">Dlt Solutions, Llc</td>
+<td class="amount-cell">$130K</td>
+<td><span class="tag tag-appian">Appian</span></td>
+<td class="agency-cell">Dept. of Education</td>
+<td>2026-02-26</td>
+<td class="desc-cell" title="IMPACT AID GRANT SYSTEM APPIAN USER LICENSES AND HOSTING SUPPORT">IMPACT AID GRANT SYSTEM APPIAN USER LICENSES AND HOSTING SUPPORT</td>
+</tr><tr>
+<td><a href="https://www.usaspending.gov/award/CONT_AWD_15JE1R26F00000030_1501_NNG15SD81B_8000/" target="_blank" class="award-link">15JE1R26F00000030</a></td>
+<td class="vendor-cell">Igov Technologies, Inc.</td>
+<td class="amount-cell">$122K</td>
+<td><span class="tag tag-nintex">Nintex</span></td>
+<td class="agency-cell">Dept. of Justice</td>
+<td>2026-03-25</td>
+<td class="desc-cell" title="FY26 BUDGET LINE &quot;SHAREPOINT TOOLS (NINTEX) POP: 4/30/2026 - 04/29/2027 JUSTIFICATION OF NEED: TO ENABLE ADVANCED SCREENS/WORKFLOWS FOR SHAREPOINT BASED APPLICATIONS AND DELIVER A NO-CODE SOLUTION FOR DEVELOPING FORMS AND WORKFLOWS">FY26 BUDGET LINE "SHAREPOINT TOOLS (NINTEX) POP: 4/30/2026 - 04/29/2027 JUSTIFICATION OF NEED: TO EN...</td>
+</tr></tbody></table>
+    </div>
+    <div class="table-footer">
+      <span id="awardCount">60 records shown</span>
+      <span style="color:#334155;font-size:0.72rem;">Source: USASpending.gov · Past 90 days · Keywords: servicenow, appian, power platform, low code, no code, outsystems, mendix, pega, unqork, nintex, creatio</span>
+    </div>
+  </div>
+</div>
+
+<!-- SOLICITATIONS TAB -->
+<div class="tab-panel" id="tab-solicitations">
+  <div class="kpi-grid">
+    <div class="kpi-card blue"><div class="kpi-label">Open Solicitations</div><div class="kpi-value">21</div><div class="kpi-sub">Active on SAM.gov</div></div>
+    <div class="kpi-card red"><div class="kpi-label">Due Within 14 Days</div><div class="kpi-value">3</div><div class="kpi-sub">Act fast</div></div>
+    <div class="kpi-card purple"><div class="kpi-label">Agencies Buying</div><div class="kpi-value">6</div><div class="kpi-sub">Unique departments</div></div>
+    <div class="kpi-card orange"><div class="kpi-label">Title Matches</div><div class="kpi-value">13</div><div class="kpi-sub">★ LCNC named in title</div></div>
+  </div>
+  <div class="charts-grid">
+    <div class="chart-card"><div class="chart-title">Open Solicitations by Platform</div><div class="chart-container"><canvas id="solPlatChart"></canvas></div></div>
+    <div class="chart-card"><div class="chart-title">Open Solicitations by Agency</div><div class="chart-container"><canvas id="solAgencyChart"></canvas></div></div>
+  </div>
+  <div class="sol-info">
+    <div class="sol-info-text">
+      <strong>Data source:</strong> SAM.gov Contract Opportunities Full CSV (Public) · Filtered for active solicitations mentioning LCNC platforms in title or description · 180-day window<br>
+      <span class="star-note">★ = LCNC keyword appears in opportunity title (higher signal) &nbsp;·&nbsp; Unmarked = keyword in description only</span>
+    </div>
+  </div>
+  <div class="table-card">
+    <div class="table-header">
+      <div class="table-title">Active Solicitations <span style="color:#334155;font-size:0.75rem;text-transform:none;font-weight:400;">(21 total)</span></div>
+      <input type="text" class="search-box" placeholder="Filter by title, agency, platform..." id="solSearch" oninput="filterSols()">
+    </div>
+    <div class="table-wrap">
+      <table><thead><tr>
+        <th onclick="sortTable('solBody',0)">Sol # ↕</th>
+        <th onclick="sortTable('solBody',1)">Title ↕</th>
+        <th>Platform</th>
+        <th>Type</th>
+        <th onclick="sortTable('solBody',4)">Agency ↕</th>
+        <th onclick="sortTable('solBody',5)">Posted ↕</th>
+        <th onclick="sortTable('solBody',6)">Deadline ↕</th>
+        <th>Link</th>
+      </tr></thead>
+      <tbody id="solBody"><tr>
+<td style="font-family:monospace;font-size:0.72rem;color:#60a5fa;white-space:nowrap;">N6893625Q5137</td>
+<td style="max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="ServiceNow Order">★ ServiceNow Order</td>
+<td><span class="tag tag-servicenow">ServiceNow</span></td>
+<td style="font-size:0.72rem;color:#64748b;">Combined Synopsis/Solicitation</td>
+<td style="color:#94a3b8;font-size:0.78rem;max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">DEPT OF DEFENSE</td>
+<td style="color:#64748b;font-size:0.78rem;white-space:nowrap;">2025-09-05</td>
+<td><span class="badge badge-gray">Closed</span></td>
+<td><a href="https://sam.gov/workspace/contract/opp/286e24b1c7f748b49c470ac7cc0c5eaa/view" target="_blank" style="color:#60a5fa;font-size:0.78rem;text-decoration:none;">View ↗</a></td>
+</tr><tr>
+<td style="font-family:monospace;font-size:0.72rem;color:#60a5fa;white-space:nowrap;">AppEcosystem</td>
+<td style="max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="Low-Code/No-Code (LCNC) Application Ecosystem for Army Logistics and Finance">★ Low-Code/No-Code (LCNC) Application Ecosystem for Army Logistics and Finance</td>
+<td><span class="tag tag-low-code-general">Low Code (General)</span></td>
+<td style="font-size:0.72rem;color:#64748b;">Sources Sought</td>
+<td style="color:#94a3b8;font-size:0.78rem;max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">DEPT OF DEFENSE</td>
+<td style="color:#64748b;font-size:0.78rem;white-space:nowrap;">2026-02-02</td>
+<td><span class="badge badge-gray">Closed</span></td>
+<td><a href="https://sam.gov/workspace/contract/opp/2bd3aaaa5a1e4acea2e9cccb75f96a3a/view" target="_blank" style="color:#60a5fa;font-size:0.78rem;text-decoration:none;">View ↗</a></td>
+</tr><tr>
+<td style="font-family:monospace;font-size:0.72rem;color:#60a5fa;white-space:nowrap;">AppEcosystem</td>
+<td style="max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="Low-Code/No-Code (LCNC) Application Ecosystem for Army Logistics and Finance">★ Low-Code/No-Code (LCNC) Application Ecosystem for Army Logistics and Finance</td>
+<td><span class="tag tag-low-code-general">Low Code (General)</span></td>
+<td style="font-size:0.72rem;color:#64748b;">Sources Sought</td>
+<td style="color:#94a3b8;font-size:0.78rem;max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">DEPT OF DEFENSE</td>
+<td style="color:#64748b;font-size:0.78rem;white-space:nowrap;">2026-02-02</td>
+<td><span class="badge badge-gray">Closed</span></td>
+<td><a href="https://sam.gov/workspace/contract/opp/77e49ced9664409fabe9683a836277c2/view" target="_blank" style="color:#60a5fa;font-size:0.78rem;text-decoration:none;">View ↗</a></td>
+</tr><tr>
+<td style="font-family:monospace;font-size:0.72rem;color:#60a5fa;white-space:nowrap;">AppEcosystem</td>
+<td style="max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="Low-Code/No-Code (LCNC) Application Ecosystem for Army Logistics and Finance">★ Low-Code/No-Code (LCNC) Application Ecosystem for Army Logistics and Finance</td>
+<td><span class="tag tag-low-code-general">Low Code (General)</span></td>
+<td style="font-size:0.72rem;color:#64748b;">Sources Sought</td>
+<td style="color:#94a3b8;font-size:0.78rem;max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">DEPT OF DEFENSE</td>
+<td style="color:#64748b;font-size:0.78rem;white-space:nowrap;">2026-02-02</td>
+<td><span class="badge badge-gray">Closed</span></td>
+<td><a href="https://sam.gov/workspace/contract/opp/5b88ab4d683341e796c184f435e929ab/view" target="_blank" style="color:#60a5fa;font-size:0.78rem;text-decoration:none;">View ↗</a></td>
+</tr><tr>
+<td style="font-family:monospace;font-size:0.72rem;color:#60a5fa;white-space:nowrap;">AppEcosystem</td>
+<td style="max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="Low-Code/No-Code (LCNC) Application Ecosystem for Army Logistics and Finance">★ Low-Code/No-Code (LCNC) Application Ecosystem for Army Logistics and Finance</td>
+<td><span class="tag tag-low-code-general">Low Code (General)</span></td>
+<td style="font-size:0.72rem;color:#64748b;">Sources Sought</td>
+<td style="color:#94a3b8;font-size:0.78rem;max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">DEPT OF DEFENSE</td>
+<td style="color:#64748b;font-size:0.78rem;white-space:nowrap;">2026-02-10</td>
+<td><span class="badge badge-gray">Closed</span></td>
+<td><a href="https://sam.gov/workspace/contract/opp/866ad7f9bf8b4c70b7ad45fc5c964d44/view" target="_blank" style="color:#60a5fa;font-size:0.78rem;text-decoration:none;">View ↗</a></td>
+</tr><tr>
+<td style="font-family:monospace;font-size:0.72rem;color:#60a5fa;white-space:nowrap;">AppEcosystem</td>
+<td style="max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="Low-Code/No-Code (LCNC) Application Ecosystem for Army Logistics and Finance">★ Low-Code/No-Code (LCNC) Application Ecosystem for Army Logistics and Finance</td>
+<td><span class="tag tag-low-code-general">Low Code (General)</span></td>
+<td style="font-size:0.72rem;color:#64748b;">Sources Sought</td>
+<td style="color:#94a3b8;font-size:0.78rem;max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">DEPT OF DEFENSE</td>
+<td style="color:#64748b;font-size:0.78rem;white-space:nowrap;">2026-02-10</td>
+<td><span class="badge badge-gray">Closed</span></td>
+<td><a href="https://sam.gov/workspace/contract/opp/a05f8f1a8cc241a9a83a363b294c96c2/view" target="_blank" style="color:#60a5fa;font-size:0.78rem;text-decoration:none;">View ↗</a></td>
+</tr><tr>
+<td style="font-family:monospace;font-size:0.72rem;color:#60a5fa;white-space:nowrap;">AppEcosystem</td>
+<td style="max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="Low-Code/No-Code (LCNC) Application Ecosystem for Army Logistics and Finance">★ Low-Code/No-Code (LCNC) Application Ecosystem for Army Logistics and Finance</td>
+<td><span class="tag tag-low-code-general">Low Code (General)</span></td>
+<td style="font-size:0.72rem;color:#64748b;">Sources Sought</td>
+<td style="color:#94a3b8;font-size:0.78rem;max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">DEPT OF DEFENSE</td>
+<td style="color:#64748b;font-size:0.78rem;white-space:nowrap;">2026-02-10</td>
+<td><span class="badge badge-gray">Closed</span></td>
+<td><a href="https://sam.gov/workspace/contract/opp/b1270adb714c4bacb113ccb66399d0e1/view" target="_blank" style="color:#60a5fa;font-size:0.78rem;text-decoration:none;">View ↗</a></td>
+</tr><tr>
+<td style="font-family:monospace;font-size:0.72rem;color:#60a5fa;white-space:nowrap;">12314426Q0038</td>
+<td style="max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="USDA ServiceNow ELA">★ USDA ServiceNow ELA</td>
+<td><span class="tag tag-servicenow">ServiceNow</span></td>
+<td style="font-size:0.72rem;color:#64748b;">Combined Synopsis/Solicitation</td>
+<td style="color:#94a3b8;font-size:0.78rem;max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">AGRICULTURE, DEPARTMENT OF</td>
+<td style="color:#64748b;font-size:0.78rem;white-space:nowrap;">2026-02-13</td>
+<td><span class="badge badge-gray">Closed</span></td>
+<td><a href="https://sam.gov/workspace/contract/opp/80d2029ddee84469b0bbb5b0d7059465/view" target="_blank" style="color:#60a5fa;font-size:0.78rem;text-decoration:none;">View ↗</a></td>
+</tr><tr>
+<td style="font-family:monospace;font-size:0.72rem;color:#60a5fa;white-space:nowrap;">12314426Q0038</td>
+<td style="max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="USDA ServiceNow ELA">★ USDA ServiceNow ELA</td>
+<td><span class="tag tag-servicenow">ServiceNow</span></td>
+<td style="font-size:0.72rem;color:#64748b;">Combined Synopsis/Solicitation</td>
+<td style="color:#94a3b8;font-size:0.78rem;max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">AGRICULTURE, DEPARTMENT OF</td>
+<td style="color:#64748b;font-size:0.78rem;white-space:nowrap;">2026-02-23</td>
+<td><span class="badge badge-gray">Closed</span></td>
+<td><a href="https://sam.gov/workspace/contract/opp/23a836562b86442abf1a1a3567e186b5/view" target="_blank" style="color:#60a5fa;font-size:0.78rem;text-decoration:none;">View ↗</a></td>
+</tr><tr>
+<td style="font-family:monospace;font-size:0.72rem;color:#60a5fa;white-space:nowrap;">12314426Q0038</td>
+<td style="max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="USDA ServiceNow ELA">★ USDA ServiceNow ELA</td>
+<td><span class="tag tag-servicenow">ServiceNow</span></td>
+<td style="font-size:0.72rem;color:#64748b;">Combined Synopsis/Solicitation</td>
+<td style="color:#94a3b8;font-size:0.78rem;max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">AGRICULTURE, DEPARTMENT OF</td>
+<td style="color:#64748b;font-size:0.78rem;white-space:nowrap;">2026-02-24</td>
+<td><span class="badge badge-gray">Closed</span></td>
+<td><a href="https://sam.gov/workspace/contract/opp/23568a98a6784b90904d4ea665645e0f/view" target="_blank" style="color:#60a5fa;font-size:0.78rem;text-decoration:none;">View ↗</a></td>
+</tr><tr>
+<td style="font-family:monospace;font-size:0.72rem;color:#60a5fa;white-space:nowrap;">12314426Q0038</td>
+<td style="max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="USDA ServiceNow ELA">★ USDA ServiceNow ELA</td>
+<td><span class="tag tag-servicenow">ServiceNow</span></td>
+<td style="font-size:0.72rem;color:#64748b;">Combined Synopsis/Solicitation</td>
+<td style="color:#94a3b8;font-size:0.78rem;max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">AGRICULTURE, DEPARTMENT OF</td>
+<td style="color:#64748b;font-size:0.78rem;white-space:nowrap;">2026-02-27</td>
+<td><span class="badge badge-gray">Closed</span></td>
+<td><a href="https://sam.gov/workspace/contract/opp/f28a00e97c28411fbd1c881d3c2225ad/view" target="_blank" style="color:#60a5fa;font-size:0.78rem;text-decoration:none;">View ↗</a></td>
+</tr><tr>
+<td style="font-family:monospace;font-size:0.72rem;color:#60a5fa;white-space:nowrap;">12314426Q0038</td>
+<td style="max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="USDA ServiceNow ELA">★ USDA ServiceNow ELA</td>
+<td><span class="tag tag-servicenow">ServiceNow</span></td>
+<td style="font-size:0.72rem;color:#64748b;">Combined Synopsis/Solicitation</td>
+<td style="color:#94a3b8;font-size:0.78rem;max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">AGRICULTURE, DEPARTMENT OF</td>
+<td style="color:#64748b;font-size:0.78rem;white-space:nowrap;">2026-03-05</td>
+<td><span class="badge badge-gray">Closed</span></td>
+<td><a href="https://sam.gov/workspace/contract/opp/1b06405406da4282b64dbd1d64ee6ec0/view" target="_blank" style="color:#60a5fa;font-size:0.78rem;text-decoration:none;">View ↗</a></td>
+</tr><tr>
+<td style="font-family:monospace;font-size:0.72rem;color:#60a5fa;white-space:nowrap;">12314426Q0038</td>
+<td style="max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="USDA ServiceNow ELA">★ USDA ServiceNow ELA</td>
+<td><span class="tag tag-servicenow">ServiceNow</span></td>
+<td style="font-size:0.72rem;color:#64748b;">Combined Synopsis/Solicitation</td>
+<td style="color:#94a3b8;font-size:0.78rem;max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">AGRICULTURE, DEPARTMENT OF</td>
+<td style="color:#64748b;font-size:0.78rem;white-space:nowrap;">2026-03-12</td>
+<td><span class="badge badge-gray">Closed</span></td>
+<td><a href="https://sam.gov/workspace/contract/opp/cda33edeca8142e8996a76f20f91bb63/view" target="_blank" style="color:#60a5fa;font-size:0.78rem;text-decoration:none;">View ↗</a></td>
+</tr><tr>
+<td style="font-family:monospace;font-size:0.72rem;color:#60a5fa;white-space:nowrap;">SPRBL119R0018</td>
+<td style="max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="Hardware Spare Parts for WIN-T Increment 1">Hardware Spare Parts for WIN-T Increment 1</td>
+<td><span class="tag tag-servicenow">ServiceNow</span></td>
+<td style="font-size:0.72rem;color:#64748b;">Presolicitation</td>
+<td style="color:#94a3b8;font-size:0.78rem;max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;"></td>
+<td style="color:#64748b;font-size:0.78rem;white-space:nowrap;">2018-11-11</td>
+<td><span class="badge badge-gray">Closed</span></td>
+<td><a href="https://sam.gov/workspace/contract/opp/2cf84af203710067e68f21f2f31e22fb/view" target="_blank" style="color:#60a5fa;font-size:0.78rem;text-decoration:none;">View ↗</a></td>
+</tr><tr>
+<td style="font-family:monospace;font-size:0.72rem;color:#60a5fa;white-space:nowrap;">SPRBL119R0018</td>
+<td style="max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="Hardware Spares, and Remanufactured Parts for WIN-T Increment 1">Hardware Spares, and Remanufactured Parts for WIN-T Increment 1</td>
+<td><span class="tag tag-servicenow">ServiceNow</span></td>
+<td style="font-size:0.72rem;color:#64748b;">Presolicitation</td>
+<td style="color:#94a3b8;font-size:0.78rem;max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;"></td>
+<td style="color:#64748b;font-size:0.78rem;white-space:nowrap;">2018-11-07</td>
+<td><span class="badge badge-gray">Closed</span></td>
+<td><a href="https://sam.gov/workspace/contract/opp/9fc10acce60989584692daa00592b2f9/view" target="_blank" style="color:#60a5fa;font-size:0.78rem;text-decoration:none;">View ↗</a></td>
+</tr><tr>
+<td style="font-family:monospace;font-size:0.72rem;color:#60a5fa;white-space:nowrap;">36C10B26Q0142</td>
+<td style="max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="DA10--Alternative to BigFix Endpoint Management (VA-26-00012805)">DA10--Alternative to BigFix Endpoint Management (VA-26-00012805)</td>
+<td><span class="tag tag-servicenow">ServiceNow</span></td>
+<td style="font-size:0.72rem;color:#64748b;">Sources Sought</td>
+<td style="color:#94a3b8;font-size:0.78rem;max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">VETERANS AFFAIRS, DEPARTMENT OF</td>
+<td style="color:#64748b;font-size:0.78rem;white-space:nowrap;">2026-01-27</td>
+<td><span class="badge badge-gray">Closed</span></td>
+<td><a href="https://sam.gov/workspace/contract/opp/668696925b9d491d8036262581d0d148/view" target="_blank" style="color:#60a5fa;font-size:0.78rem;text-decoration:none;">View ↗</a></td>
+</tr><tr>
+<td style="font-family:monospace;font-size:0.72rem;color:#60a5fa;white-space:nowrap;">03122026</td>
+<td style="max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="FDIC Acquisition System Next Generation (AS NG)">FDIC Acquisition System Next Generation (AS NG)</td>
+<td><span class="tag tag-appian">Appian</span></td>
+<td style="font-size:0.72rem;color:#64748b;">Sources Sought</td>
+<td style="color:#94a3b8;font-size:0.78rem;max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">FEDERAL DEPOSIT INSURANCE CORPORATI</td>
+<td style="color:#64748b;font-size:0.78rem;white-space:nowrap;">2026-03-13</td>
+<td><span class="badge badge-gray">Closed</span></td>
+<td><a href="https://sam.gov/workspace/contract/opp/73b57d8e48d4454983e590cff9b0bec6/view" target="_blank" style="color:#60a5fa;font-size:0.78rem;text-decoration:none;">View ↗</a></td>
+</tr><tr>
+<td style="font-family:monospace;font-size:0.72rem;color:#60a5fa;white-space:nowrap;">03122026</td>
+<td style="max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="FDIC Acquisition System Next Generation (AS NG)">FDIC Acquisition System Next Generation (AS NG)</td>
+<td><span class="tag tag-appian">Appian</span></td>
+<td style="font-size:0.72rem;color:#64748b;">Sources Sought</td>
+<td style="color:#94a3b8;font-size:0.78rem;max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">FEDERAL DEPOSIT INSURANCE CORPORATI</td>
+<td style="color:#64748b;font-size:0.78rem;white-space:nowrap;">2026-03-12</td>
+<td><span class="badge badge-gray">Closed</span></td>
+<td><a href="https://sam.gov/workspace/contract/opp/771543784002457cb7c7ae0f57601f93/view" target="_blank" style="color:#60a5fa;font-size:0.78rem;text-decoration:none;">View ↗</a></td>
+</tr><tr>
+<td style="font-family:monospace;font-size:0.72rem;color:#60a5fa;white-space:nowrap;">PR20156857</td>
+<td style="max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="Internal Control Program Management System">Internal Control Program Management System</td>
+<td><span class="tag tag-power-platform">Power Platform</span></td>
+<td style="font-size:0.72rem;color:#64748b;">Sources Sought</td>
+<td style="color:#94a3b8;font-size:0.78rem;max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">HOMELAND SECURITY, DEPARTMENT OF</td>
+<td style="color:#64748b;font-size:0.78rem;white-space:nowrap;">2026-03-04</td>
+<td><span class="badge badge-red">2026-04-03 (5d)</span></td>
+<td><a href="https://sam.gov/workspace/contract/opp/1495ea2f888844bda020623d0c543917/view" target="_blank" style="color:#60a5fa;font-size:0.78rem;text-decoration:none;">View ↗</a></td>
+</tr><tr>
+<td style="font-family:monospace;font-size:0.72rem;color:#60a5fa;white-space:nowrap;">PR20156857</td>
+<td style="max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="Internal Control Program Management System">Internal Control Program Management System</td>
+<td><span class="tag tag-power-platform">Power Platform</span></td>
+<td style="font-size:0.72rem;color:#64748b;">Sources Sought</td>
+<td style="color:#94a3b8;font-size:0.78rem;max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">HOMELAND SECURITY, DEPARTMENT OF</td>
+<td style="color:#64748b;font-size:0.78rem;white-space:nowrap;">2026-03-03</td>
+<td><span class="badge badge-red">2026-04-03 (5d)</span></td>
+<td><a href="https://sam.gov/workspace/contract/opp/afa1060c3500403e9ac4c08dad21bb51/view" target="_blank" style="color:#60a5fa;font-size:0.78rem;text-decoration:none;">View ↗</a></td>
+</tr><tr>
+<td style="font-family:monospace;font-size:0.72rem;color:#60a5fa;white-space:nowrap;">ACQ-26-0906</td>
+<td style="max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="PTAG RFI: Seeking Contractor for USPTO Asset Management Program Support Services">PTAG RFI: Seeking Contractor for USPTO Asset Management Program Support Services</td>
+<td><span class="tag tag-servicenow">ServiceNow</span></td>
+<td style="font-size:0.72rem;color:#64748b;">Sources Sought</td>
+<td style="color:#94a3b8;font-size:0.78rem;max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">COMMERCE, DEPARTMENT OF</td>
+<td style="color:#64748b;font-size:0.78rem;white-space:nowrap;">2026-03-25</td>
+<td><span class="badge badge-red">2026-04-09 (11d)</span></td>
+<td><a href="https://sam.gov/workspace/contract/opp/7c042dea0d074f40b2d7eb5a212f839f/view" target="_blank" style="color:#60a5fa;font-size:0.78rem;text-decoration:none;">View ↗</a></td>
+</tr></tbody></table>
+    </div>
+    <div class="table-footer">
+      <span id="solCount">21 solicitations</span>
+      <span style="color:#334155;font-size:0.72rem;">Source: SAM.gov Full CSV · Active only · ★ = title match</span>
+    </div>
+  </div>
+</div>
+
+<!-- ARMY INTELLIGENCE TAB -->
+<div class="tab-panel" id="tab-army">
+
+  <!-- Hero / Summary -->
+  <div class="army-hero">
+    <div class="army-hero-title">🎖️ Army LCNC Intelligence Brief</div>
+    <div class="army-hero-sub">Based on 8 Army CIO Policy Documents · Updated March 2026</div>
+    <div class="army-summary">
+      The Army has issued a <strong>formal LCNC governance framework</strong> (CIO-076, July 2025) establishing 7 approved enterprise LCNC platforms and a structured acquisition pathway. The framework is directly tied to the Army's <strong>Digital Transformation Strategy targeting Waypoint 2028</strong>. Commercial vendors (ServiceNow, Appian, Power Platform, etc.) are <strong>not currently listed as approved Army LCNC platforms</strong> — but the ECMA Cloud Governance Council nomination process is open. The key active opportunity is the <strong>PEO EBS-C Sources Sought for an LCNC Application Ecosystem for Army Logistics and Finance</strong> — a bellwether for where Army acquisition spend is heading.
+    </div>
+  </div>
+
+  <!-- KPI Row -->
+  <div class="kpi-grid-5">
+    <div class="kpi-card green"><div class="kpi-label">CIO Policy Docs</div><div class="kpi-value">8</div><div class="kpi-sub">Analyzed from Army CIO</div></div>
+    <div class="kpi-card blue"><div class="kpi-label">Approved Platforms</div><div class="kpi-value">7</div><div class="kpi-sub">Per CIO-076 (Jul 2025)</div></div>
+    <div class="kpi-card orange"><div class="kpi-label">Active Army Opps</div><div class="kpi-value">6</div><div class="kpi-sub">Sources sought, active on SAM</div></div>
+    <div class="kpi-card purple"><div class="kpi-label">Strategy Target</div><div class="kpi-value" style="font-size:1.1rem;padding-top:6px;">Waypoint 2028</div><div class="kpi-sub">Army Digital Transformation</div></div>
+    <div class="kpi-card red"><div class="kpi-label">Commercial Platforms Approved</div><div class="kpi-value">0</div><div class="kpi-sub">ECMA process open for nominations</div></div>
+  </div>
+
+  <!-- Policy Documents Timeline -->
+  <div class="platforms-section" style="margin-bottom:20px;">
+    <div class="section-heading">📄 Army CIO Policy Timeline</div>
+    <div class="timeline-row">
+      <div class="timeline-date">Jul 2024</div>
+      <div class="timeline-doc">CIO-036 · Army Enterprise Data Product Definition</div>
+      <div class="timeline-desc">Defines what constitutes an Army data product; shapes how LCNC apps must handle data outputs and data portability requirements</div>
+    </div>
+    <div class="timeline-row">
+      <div class="timeline-date">Mar 2025</div>
+      <div class="timeline-doc">CIO – Data Platform Guidance</div>
+      <div class="timeline-desc">Establishes the 7 Army data platforms as canonical; LCNC tools must integrate with these platforms via APIs</div>
+    </div>
+    <div class="timeline-row">
+      <div class="timeline-date">Apr 2025</div>
+      <div class="timeline-doc">CIO-071 · Data Stewardship Roles & Responsibilities</div>
+      <div class="timeline-desc">Defines data steward roles; LCNC apps must comply with Army data stewardship chain and access controls</div>
+    </div>
+    <div class="timeline-row">
+      <div class="timeline-date">Jun 2025</div>
+      <div class="timeline-doc">CIO-077 · Interim Army Approved Products List (APL)</div>
+      <div class="timeline-desc">Supersedes CIO-074; all software products must appear on interim APL before deployment — critical compliance gate for vendors</div>
+    </div>
+    <div class="timeline-row">
+      <div class="timeline-date">Jul 2025</div>
+      <div class="timeline-doc">CIO-075 · RMF Modernization</div>
+      <div class="timeline-desc">Updates Risk Management Framework for cloud; LCNC platforms must operate within ATO inherited from host platform</div>
+    </div>
+    <div class="timeline-row">
+      <div class="timeline-date">Jul 31, 2025</div>
+      <div class="timeline-doc" style="color:#86efac;">CIO-076 · Army LCNC Development Guidance ⭐ KEY</div>
+      <div class="timeline-desc">Primary LCNC policy: establishes 7 approved platforms, ECMA nomination process, quarterly KPI reporting, ATO inheritance rules</div>
+    </div>
+    <div class="timeline-row">
+      <div class="timeline-date">Sep 2025</div>
+      <div class="timeline-doc">CIO-092 · Data Modernization / Vantage Mandate</div>
+      <div class="timeline-desc">Directs Army-wide data centralization to Vantage; all LCNC solutions must integrate with Army Vantage as the data layer</div>
+    </div>
+    <div class="timeline-row">
+      <div class="timeline-date">Ongoing</div>
+      <div class="timeline-doc">Army Digital Transformation Strategy 2028</div>
+      <div class="timeline-desc">Overarching strategy: cloud-first (cArmy), open APIs, minimize vendor lock-in, Enterprise License Agreements, Waypoint 2028 goal</div>
+    </div>
+  </div>
+
+  <!-- Approved Platforms -->
+  <div class="platforms-section" style="margin-bottom:20px;">
+    <div class="section-heading">✅ Army-Approved LCNC Platforms (CIO-076)</div>
+    <div style="font-size:0.78rem;color:#64748b;margin-bottom:14px;">Per memorandum ADD-GOV-DS-076 signed by CIO Leonel T. Garciga on July 31, 2025. Commercial platforms must go through the ECMA Cloud Governance Council nomination process to be added.</div>
+    <div class="platforms-grid">
+      <div class="platform-pill">
+        <div class="platform-pill-name">Army Vantage</div>
+        <div class="platform-pill-type">Data Analytics Platform</div>
+        <div class="platform-pill-desc">Primary hub for consolidating Title 10 data. CIO-092 mandates Army-wide data centralization here. AI algorithm integration for business and readiness processes.</div>
+      </div>
+      <div class="platform-pill">
+        <div class="platform-pill-name">Army Intelligence Data Platform</div>
+        <div class="platform-pill-type">Intelligence Data</div>
+        <div class="platform-pill-desc">Approved Army data platform for intelligence-domain data. LCNC apps in this domain must be built within this platform.</div>
+      </div>
+      <div class="platform-pill">
+        <div class="platform-pill-name">ADVANA</div>
+        <div class="platform-pill-type">DoD Analytics (Defense-wide)</div>
+        <div class="platform-pill-desc">DoD-level decision making analytics platform. Supports Project Convergence and JADC2 use cases. Army-approved as a data platform for LCNC integration.</div>
+      </div>
+      <div class="platform-pill">
+        <div class="platform-pill-name">Gabriel Nimbus</div>
+        <div class="platform-pill-type">Data Platform</div>
+        <div class="platform-pill-desc">Approved Army data platform. LCNC solutions operating in this domain inherit Gabriel Nimbus's ATO — no separate certification required.</div>
+      </div>
+      <div class="platform-pill">
+        <div class="platform-pill-name">Army Resource Cloud</div>
+        <div class="platform-pill-type">Cloud / Resource Mgmt</div>
+        <div class="platform-pill-desc">Approved Army enterprise cloud resource management platform. LCNC apps built here benefit from existing cybersecurity boundary and ATO.</div>
+      </div>
+      <div class="platform-pill">
+        <div class="platform-pill-name">cPeople / PEDE</div>
+        <div class="platform-pill-type">HR / Personnel Data</div>
+        <div class="platform-pill-desc">Person Event Data Environment. HR and personnel-domain LCNC applications must be built within this platform to comply with CIO-076.</div>
+      </div>
+      <div class="platform-pill special">
+        <div class="platform-pill-name">Army 365 (Microsoft 365)</div>
+        <div class="platform-pill-type">🔵 Built into Base Image — Every User</div>
+        <div class="platform-pill-desc">Microsoft 365 suite including Power Platform (Power Apps, Power Automate, Power BI). Built into the base image for every Army user. Largest LCNC footprint by user count.</div>
+      </div>
+      <div class="platform-pill" style="border-color:#334155;background:#0f1117;border-style:dashed;">
+        <div class="platform-pill-name" style="color:#475569;">Commercial Platforms</div>
+        <div class="platform-pill-type" style="color:#334155;">ServiceNow · Appian · OutSystems · etc.</div>
+        <div class="platform-pill-desc" style="color:#334155;">Not currently on approved list. Vendors must be nominated by a PEO or Army Command, assessed by ECMA Cloud Governance Council, then approved by CIO.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Spotlight Opportunity -->
+  <div class="section-heading">🎯 Spotlight: Active Army Acquisition</div>
+  <div class="army-opp">
+    <div class="army-opp-header">
+      <div class="army-opp-title">Low-Code/No-Code (LCNC) Application Ecosystem for Army Logistics and Finance</div>
+      <div class="army-opp-badge">Sources Sought · Sol# AppEcosystem</div>
+    </div>
+    <div class="army-opp-meta">
+      <div class="army-opp-meta-item"><strong>Contracting Office:</strong> Army Contracting Command – Rock Island (ACC-RI)</div>
+      <div class="army-opp-meta-item"><strong>PEO:</strong> PEO Enterprise Business Systems – Convergence (EBS-C)</div>
+      <div class="army-opp-meta-item"><strong>Posted:</strong> February 2026</div>
+      <div class="army-opp-meta-item"><strong>NAICS:</strong> 541511 (Custom Computer Programming)</div>
+      <div class="army-opp-meta-item"><strong>Set-Aside:</strong> None specified</div>
+    </div>
+    <div class="army-opp-desc">
+      ACC-RI, on behalf of PEO EBS-C, is seeking information from industry on capabilities to <strong style="color:#93c5fd;">develop, host, integrate, and sustain Low-Code/No-Code applications</strong> in the Army logistics and finance domain. This is a market research Sources Sought — there are <strong style="color:#93c5fd;">6 related notice IDs</strong> on SAM.gov, indicating iterative amendments/updates to the requirement. The fact that PEO EBS-C is issuing this Sources Sought signals they are building toward a competitive procurement. Logistics and finance are among the Army's largest legacy system modernization targets per the Digital Transformation Strategy.
+    </div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;">
+      <a href="https://sam.gov/workspace/contract/opp/5b88ab4d683341e796c184f435e929ab/view" target="_blank" class="army-opp-link">View on SAM.gov ↗</a>
+      <span style="color:#334155;font-size:0.78rem;padding-top:3px;">Also see notice IDs: 2bd3aaaa, 77e49ced, 866ad7f9, a05f8f1a, b1270adb</span>
+    </div>
+  </div>
+
+  <!-- Signals + Requirements -->
+  <div class="signal-grid">
+    <div class="signal-card">
+      <div class="signal-card-title">🔍 What Army is Looking For</div>
+      <div class="signal-item"><div class="signal-dot green"></div><div class="signal-text"><strong>ATO Inheritance:</strong> Solutions must operate within an existing platform ATO. Vendors who can nest apps inside an Army-approved platform boundary (especially Army 365) have a major compliance advantage.</div></div>
+      <div class="signal-item"><div class="signal-dot green"></div><div class="signal-text"><strong>Data Platform Integration:</strong> LCNC apps must integrate with Army's approved data platforms — especially Army Vantage — via open APIs. Native connectors to Army Vantage will be differentiating.</div></div>
+      <div class="signal-item"><div class="signal-dot blue"></div><div class="signal-text"><strong>Citizen Developer Enablement:</strong> Policy explicitly targets non-technical users solving organizational problems. Solutions that enable Army business users — not just developers — will be favored.</div></div>
+      <div class="signal-item"><div class="signal-dot blue"></div><div class="signal-text"><strong>Legacy System Replacement:</strong> Army intends to use LCNC to replace hundreds of routine/transactional legacy systems. Focus areas: logistics (EBS-C), finance, HR (cPeople), readiness reporting.</div></div>
+      <div class="signal-item"><div class="signal-dot yellow"></div><div class="signal-text"><strong>cArmy Cloud Compatibility:</strong> Solutions must operate on or integrate with cArmy (Army's cloud). Cloud-native or hybrid-cloud solutions that run in cArmy are strongly preferred per ADTS.</div></div>
+      <div class="signal-item"><div class="signal-dot yellow"></div><div class="signal-text"><strong>ICAM Integration:</strong> All LCNC platforms must use Army Identity, Credential and Access Management (ICAM) for authentication. No standalone identity solutions.</div></div>
+      <div class="signal-item"><div class="signal-dot red"></div><div class="signal-text"><strong>Zero Trust:</strong> RMF modernization (CIO-075) requires Zero Trust principles. LCNC platforms must align with Zero Trust architecture — not just have ATOs.</div></div>
+    </div>
+    <div class="signal-card">
+      <div class="signal-card-title">📋 Compliance & Governance Requirements</div>
+      <div class="signal-item"><div class="signal-dot green"></div><div class="signal-text"><strong>APL Listing Required:</strong> Per CIO-077, all software must appear on the Army Approved Products List before deployment. Vendors must proactively get listed — this is a pre-sale requirement.</div></div>
+      <div class="signal-item"><div class="signal-dot green"></div><div class="signal-text"><strong>ECMA Nomination Process:</strong> New LCNC platforms require PEO or Command to nominate them to the ECMA Cloud Governance Council. Vendors need an Army sponsor (PEO/Command) to initiate this process.</div></div>
+      <div class="signal-item"><div class="signal-dot blue"></div><div class="signal-text"><strong>Quarterly KPI Reporting:</strong> Platform Owners must provide quarterly performance reports to Army CIO covering deployment speed, user adoption, and cybersecurity incident reduction. Structure offerings around these metrics.</div></div>
+      <div class="signal-item"><div class="signal-dot blue"></div><div class="signal-text"><strong>Data Portability:</strong> Per UDRA (Army Unified Data Reference Architecture), solutions must support data portability and open APIs — no proprietary data lock-in.</div></div>
+      <div class="signal-item"><div class="signal-dot yellow"></div><div class="signal-text"><strong>Onboarding Transparency:</strong> CIO-076 requires Platform Owners to establish clear, transparent onboarding processes and document capabilities for end users. Self-service capability is critical.</div></div>
+      <div class="signal-item"><div class="signal-dot yellow"></div><div class="signal-text"><strong>Fully Burdened Cost Model:</strong> Platform Owners must manage fully burdened costs and propose billing structures (chargeback/showback) for CIO approval. SaaS pricing must fit Army fiscal models.</div></div>
+      <div class="signal-item"><div class="signal-dot red"></div><div class="signal-text"><strong>Enterprise License Agreements:</strong> Army Digital Transformation Strategy explicitly calls for ELAs with strategic vendors to reduce procurement friction. Position for Army-wide ELA — not agency-by-agency deals.</div></div>
+    </div>
+  </div>
+
+  <!-- Engagement Strategy -->
+  <div class="section-heading">🚀 Vendor Engagement Roadmap</div>
+  <div class="engage-grid">
+    <div class="engage-card">
+      <div class="engage-step">Step 1 · Immediate</div>
+      <div class="engage-title">Respond to PEO EBS-C Sources Sought</div>
+      <div class="engage-desc">Submit a capability statement to ACC-RI for the LCNC Application Ecosystem (Sol# AppEcosystem). Highlight logistics/finance domain expertise, Army platform integrations, and cArmy compatibility. <strong>This is the active Army LCNC procurement signal right now.</strong></div>
+    </div>
+    <div class="engage-card">
+      <div class="engage-step">Step 2 · Near-Term</div>
+      <div class="engage-title">Get Listed on Army APL (CIO-077)</div>
+      <div class="engage-desc">Initiate the interim APL listing process. This is a gate requirement for any Army deployment. Contact: <strong>SAIS-CS policy office</strong>. Without APL listing, even a won contract can't deploy.</div>
+    </div>
+    <div class="engage-card">
+      <div class="engage-step">Step 3 · Near-Term</div>
+      <div class="engage-title">Secure a PEO/Command as Platform Sponsor</div>
+      <div class="engage-desc">ECMA nomination requires a Functional Owner (PEO or Command) to champion your platform. Target PEO EBS-C (given active solicitation), PEO Enterprise Information Systems, or TRADOC G-6 as natural sponsors.</div>
+    </div>
+    <div class="engage-card">
+      <div class="engage-step">Step 4 · Mid-Term</div>
+      <div class="engage-title">ECMA Cloud Governance Council Nomination</div>
+      <div class="engage-desc">Work with your sponsor to submit nomination through ECMA. Be prepared for technical viability assessment. Key criteria: cArmy compatibility, ICAM integration, ATO boundary, Army Vantage API connectivity, data portability.</div>
+    </div>
+    <div class="engage-card">
+      <div class="engage-step">Step 5 · Mid-Term</div>
+      <div class="engage-title">Structure an Army-Specific Offering</div>
+      <div class="engage-desc">Build a demo environment using Army Vantage connectors, Army 365 / Power Platform interoperability, and Zero Trust-aligned architecture. Show chargeback billing model. Focus messaging on <strong>citizen developer enablement</strong> for logistics and finance use cases.</div>
+    </div>
+    <div class="engage-card">
+      <div class="engage-step">Step 6 · Long-Term</div>
+      <div class="engage-title">Target Enterprise License Agreement</div>
+      <div class="engage-desc">Army ADTS explicitly calls for ELAs with strategic vendors to reduce costs and procurement friction. Position for Army-wide ELA through ASA(ALT) (Army Acquisition Executive). Coordinate via CHESS contracts where possible.</div>
+    </div>
+  </div>
+
+  <!-- Warning -->
+  <div class="warning-card">
+    <div class="warning-title">⚠️ Key Risk: Microsoft/Power Platform Has Built-In Advantage</div>
+    <div class="warning-text">Army 365 (Microsoft 365 + Power Platform) is already approved, already on every Army user's desktop, and carries zero additional ATO burden. This gives Power Platform an enormous structural advantage in the citizen developer space. Competing vendors need to demonstrate clear differentiation: superior capabilities for complex multi-step workflows, better enterprise governance, deeper Army Vantage integrations, or lower total cost — not just matching Power Platform features.</div>
+  </div>
+
+  <!-- Key Quotes -->
+  <div class="section-heading">💬 Key Policy Quotes</div>
+  <div class="quote-card">
+    <div class="quote-text">The Army must modernize hundreds of defense business systems that primarily perform routine or common transactional functions. Several of these functions could be streamlined using LCNC solutions, leveraging APIs to authoritative data sources.</div>
+    <div class="quote-source">— CIO-076, Army Low-Code/No-Code Development Guidance (July 31, 2025)</div>
+  </div>
+  <div class="quote-card">
+    <div class="quote-text">The Department of the Army views the rapid adoption of scalable, secure, LCNC platforms as an essential component of enhancing readiness and modernizing the Force. Accelerating the adoption of these technologies is essential and requires the barriers to entry to be significantly lowered.</div>
+    <div class="quote-source">— CIO-076, Platform Adoption Section</div>
+  </div>
+  <div class="quote-card">
+    <div class="quote-text">Centralizing data to Vantage is more than a technical upgrade, it is a cultural shift. We are building a data-driven Army where leaders at every level can access timely, trusted information to make informed decisions.</div>
+    <div class="quote-source">— CIO-092, Army Data Modernization and Centralization to Vantage (September 2025)</div>
+  </div>
+  <div class="quote-card">
+    <div class="quote-text">The Army will establish Enterprise License Agreements (ELA) with strategic vendors to both achieve cost savings and reduce procurement manpower through a single contract, as well as drive accountability for the use of licenses by the Commands.</div>
+    <div class="quote-source">— Army Digital Transformation Strategy 2028 (ADTS), LOE 2.2</div>
+  </div>
+  <div class="quote-card">
+    <div class="quote-text">The Army will also establish an open technical architecture and open Application Programming Interfaces (APIs) for integration and interoperability in order to minimize vendor lock in and retain flexibility to adopt newer technologies in future.</div>
+    <div class="quote-source">— Army Digital Transformation Strategy 2028 (ADTS), Enterprise Business Systems Modernization</div>
+  </div>
+
+  <!-- Policy contacts -->
+  <div class="platforms-section" style="margin-top:20px;">
+    <div class="section-heading">📞 Key Contacts & References</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px;font-size:0.78rem;">
+      <div>
+        <div style="color:#86efac;font-weight:600;margin-bottom:6px;">Army CIO</div>
+        <div style="color:#94a3b8;">Leonel T. Garciga</div>
+        <div style="color:#64748b;">Signed CIO-076 July 31, 2025</div>
+        <div style="color:#64748b;margin-top:4px;">Policy inbox: usarmy.pentagon.hqda-cio.mbx.policy-inbox@army.mil</div>
+        <div style="color:#64748b;">Mr. Thomas M. Sasala: (571) 256-4841</div>
+      </div>
+      <div>
+        <div style="color:#86efac;font-weight:600;margin-bottom:6px;">ECMA (Platform Nominations)</div>
+        <div style="color:#94a3b8;">Enterprise Cloud Management Agency</div>
+        <div style="color:#64748b;">Cloud Governance Council</div>
+        <div style="color:#64748b;margin-top:4px;">Route nominations through sponsor PEO/Command → ECMA → CIO determination</div>
+      </div>
+      <div>
+        <div style="color:#86efac;font-weight:600;margin-bottom:6px;">Active Procurement Contact</div>
+        <div style="color:#94a3b8;">ACC-RI (Army Contracting Command – Rock Island)</div>
+        <div style="color:#64748b;">On behalf of PEO Enterprise Business Systems – Convergence (EBS-C)</div>
+        <div style="color:#64748b;margin-top:4px;">Sol# AppEcosystem · SAM.gov Notice 5b88ab4d</div>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /tab-army -->
+
+</div><!-- /container -->
+
+<script>
+const C=['#3b82f6','#10b981','#8b5cf6','#f59e0b','#ef4444','#06b6d4','#ec4899','#84cc16','#f97316','#6366f1','#14b8a6','#a855f7'];
+const co={indexAxis:'y',responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>' $'+(ctx.raw/1e6).toFixed(2)+'M'}}},scales:{x:{grid:{color:'#1e2535'},ticks:{color:'#64748b',callback:v=>'$'+(v/1e6).toFixed(1)+'M'}},y:{grid:{display:false},ticks:{color:'#94a3b8',font:{size:10}}}}};
+const cc={indexAxis:'y',responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>' '+ctx.raw+' opps'}}},scales:{x:{grid:{color:'#1e2535'},ticks:{color:'#64748b',stepSize:1}},y:{grid:{display:false},ticks:{color:'#94a3b8',font:{size:10}}}}};
+new Chart(document.getElementById('platformChart'),{type:'bar',data:{labels:["ServiceNow", "Creatio", "Pega", "Power Platform", "Appian", "Other LCNC", "Low Code (General)", "Nintex"],datasets:[{data:[26465048.8, 19964919.97, 9865955.97, 5460503.65, 2634550.89, 2499663.86, 2004885.64, 156471.8],backgroundColor:C,borderRadius:4}]},options:co});
+new Chart(document.getElementById('agencyChart'),{type:'bar',data:{labels:["Dept. of Health and Human Services", "Dept. of Homeland Security", "GSA", "Dept. of Commerce", "Dept. of Energy", "NSF", "Dept. of Transportation", "National Aeronautics and Space Administration", "Nuclear Regulatory Commission", "Environmental Protection Agency"],datasets:[{data:[22307684.97, 17894739.69, 13616371.09, 3821303.07, 2796784.54, 2661982.0, 2330317.42, 2220786.08, 1950284.52, 1577041.84],backgroundColor:C,borderRadius:4}]},options:co});
+new Chart(document.getElementById('vendorChart'),{type:'bar',data:{labels:["Carahsoft Technology Corp", "Sciolex Corporation", "Cgi Federal Inc.", "Deloitte Consulting Llp", "Excella, Llc", "Directviz Solutions, Llc", "Thundercat Technology, Llc", "Miamitspi, Llc", "Tanaq Management Services Ll", "Intact Technology Inc"],datasets:[{data:[21643356.32, 17820066.69, 9814655.17, 4799736.94, 2704003.2, 2661982.0, 2074506.23, 1924539.64, 1760613.89, 1631000.96],backgroundColor:C.slice(2),borderRadius:4}]},options:co});
+new Chart(document.getElementById('solPlatChart'),{type:'bar',data:{labels:["ServiceNow", "Low Code (General)", "Appian", "Power Platform"],datasets:[{data:[11, 6, 2, 2],backgroundColor:C,borderRadius:4}]},options:cc});
+new Chart(document.getElementById('solAgencyChart'),{type:'bar',data:{labels:["DEPT OF DEFENSE", "AGRICULTURE, DEPARTMENT OF", "FEDERAL DEPOSIT INSURANCE CORPORATI", "HOMELAND SECURITY, DEPARTMENT OF", "VETERANS AFFAIRS, DEPARTMENT OF", "COMMERCE, DEPARTMENT OF"],datasets:[{data:[7, 6, 2, 2, 1, 1],backgroundColor:C.slice(3),borderRadius:4}]},options:cc});
+
+function switchTab(name,btn){
+  document.querySelectorAll('.tab-panel').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('tab-'+name).classList.add('active');
+  btn.classList.add('active');
+}
+function filterTable(inputId,bodyId,countId){
+  const q=document.getElementById(inputId).value.toLowerCase();
+  const rows=document.querySelectorAll('#'+bodyId+' tr');
+  let n=0;
+  rows.forEach(r=>{const show=!q||r.textContent.toLowerCase().includes(q);r.classList.toggle('hidden',!show);if(show)n++;});
+  document.getElementById(countId).textContent=n+' records shown';
+}
+function filterAwards(){filterTable('awardSearch','awardBody','awardCount');}
+function filterSols(){filterTable('solSearch','solBody','solCount');}
+let sd={};
+function sortTable(bodyId,col){
+  const tbody=document.getElementById(bodyId);
+  const rows=Array.from(tbody.querySelectorAll('tr'));
+  const key=bodyId+col;
+  sd[key]=!sd[key];
+  rows.sort((a,b)=>{
+    const av=a.cells[col].textContent.trim(),bv=b.cells[col].textContent.trim();
+    const an=parseFloat(av.replace(/[$MKBd,]/g,'')),bn=parseFloat(bv.replace(/[$MKBd,]/g,''));
+    if(!isNaN(an)&&!isNaN(bn))return sd[key]?an-bn:bn-an;
+    return sd[key]?av.localeCompare(bv):bv.localeCompare(av);
+  });
+  rows.forEach(r=>tbody.appendChild(r));
+}
+</script>
+</body>
+</html>
