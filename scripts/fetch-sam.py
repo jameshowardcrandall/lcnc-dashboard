@@ -104,8 +104,8 @@ def fiscal_year_start():
     return f"{fy_year}-10-01"
 
 def fetch_and_filter_sam():
-    """Download SAM CSV, filter for LCNC keywords within fiscal year window."""
-    cutoff = fiscal_year_start()
+    """Download SAM CSV, filter for LCNC keywords within 3-year window."""
+    cutoff = (datetime.now() - timedelta(days=365 * 3)).strftime("%Y-%m-%d")
 
     print("Downloading SAM.gov CSV (this may take a minute)...")
     resp = requests.get(SAM_CSV_URL, timeout=300, allow_redirects=True)
