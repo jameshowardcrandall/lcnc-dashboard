@@ -1,0 +1,25 @@
+name: Daily Data Ingest
+
+on:
+  schedule:
+    - cron: '0 10 * * *'  # 10:00 UTC / 5:00 AM ET
+  workflow_dispatch:
+
+jobs:
+  ingest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies
+        run: pip install requests
+
+      - name: Fetch USAspending data
+        run: python scripts/fetch-usaspending.py
+
+      - name: Fetch SAM.gov data
+        run: python scripts/fetch-sam.py

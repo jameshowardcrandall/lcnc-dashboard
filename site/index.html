@@ -1,0 +1,1502 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Federal LCNC Contract Intelligence</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:#0f1117;color:#e2e8f0;min-height:100vh;}
+header{background:linear-gradient(135deg,#1a1f2e,#0f1117);border-bottom:1px solid #2d3748;padding:20px 32px;display:flex;justify-content:space-between;align-items:center;}
+.logo h1{font-size:1.4rem;font-weight:700;color:#fff;}
+.logo .sub{font-size:0.78rem;color:#64748b;margin-top:3px;}
+.hmeta{text-align:right;font-size:0.75rem;color:#64748b;}
+.hmeta .dr{font-size:0.8rem;color:#94a3b8;font-weight:500;}
+.rbadge{display:inline-block;background:#1e3a5f;color:#60a5fa;font-size:0.7rem;padding:2px 8px;border-radius:10px;margin-top:4px;}
+.container{max-width:1600px;margin:0 auto;padding:24px 32px;}
+.tabs{display:flex;gap:4px;margin-bottom:20px;border-bottom:1px solid #2d3748;}
+.tab-btn{background:none;border:none;color:#64748b;font-size:0.88rem;font-weight:600;padding:10px 20px;cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px;transition:all 0.15s;}
+.tab-btn:hover{color:#94a3b8;}
+.tab-btn.active{color:#60a5fa;border-bottom-color:#3b82f6;}
+.tab-panel{display:none;}
+.tab-panel.active{display:block;}
+.kpi-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:24px;}
+.kpi-card{background:#1a1f2e;border:1px solid #2d3748;border-radius:12px;padding:20px 24px;position:relative;overflow:hidden;}
+.kpi-card::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;}
+.kpi-card.blue::before{background:linear-gradient(90deg,#3b82f6,#60a5fa);}
+.kpi-card.green::before{background:linear-gradient(90deg,#10b981,#34d399);}
+.kpi-card.purple::before{background:linear-gradient(90deg,#8b5cf6,#a78bfa);}
+.kpi-card.orange::before{background:linear-gradient(90deg,#f59e0b,#fbbf24);}
+.kpi-card.red::before{background:linear-gradient(90deg,#ef4444,#f87171);}
+.kpi-label{font-size:0.72rem;text-transform:uppercase;letter-spacing:0.08em;color:#64748b;font-weight:600;margin-bottom:10px;}
+.kpi-value{font-size:2rem;font-weight:700;color:#f1f5f9;line-height:1;}
+.kpi-sub{font-size:0.75rem;color:#64748b;margin-top:8px;}
+.charts-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:24px;}
+.chart-card,.platform-card{background:#1a1f2e;border:1px solid #2d3748;border-radius:12px;padding:20px 24px;}
+.platform-card{margin-bottom:24px;}
+.chart-title{font-size:0.85rem;font-weight:600;color:#94a3b8;text-transform:uppercase;letter-spacing:0.06em;margin-bottom:16px;}
+.chart-container{position:relative;height:260px;}
+.platform-card .chart-container{height:160px;}
+.table-card{background:#1a1f2e;border:1px solid #2d3748;border-radius:12px;overflow:hidden;}
+.table-header{padding:16px 24px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #2d3748;flex-wrap:wrap;gap:10px;}
+.table-title{font-size:0.85rem;font-weight:600;color:#94a3b8;text-transform:uppercase;letter-spacing:0.06em;}
+.search-box{background:#0f1117;border:1px solid #2d3748;border-radius:8px;padding:7px 14px;color:#e2e8f0;font-size:0.82rem;width:260px;outline:none;}
+.search-box::placeholder{color:#475569;}
+.search-box:focus{border-color:#3b82f6;}
+.table-wrap{overflow-x:auto;}
+table{width:100%;border-collapse:collapse;font-size:0.82rem;}
+thead th{background:#141820;color:#64748b;font-weight:600;font-size:0.72rem;text-transform:uppercase;letter-spacing:0.06em;padding:10px 16px;text-align:left;border-bottom:1px solid #2d3748;white-space:nowrap;cursor:pointer;}
+thead th:hover{color:#94a3b8;}
+tbody tr{border-bottom:1px solid #1e2535;transition:background 0.15s;}
+tbody tr:hover{background:#1e2535;}
+tbody td{padding:11px 16px;vertical-align:middle;}
+.award-link{color:#60a5fa;text-decoration:none;font-family:monospace;font-size:0.78rem;}
+.award-link:hover{color:#93c5fd;text-decoration:underline;}
+.amount-cell{font-weight:700;color:#34d399;white-space:nowrap;}
+.vendor-cell{color:#e2e8f0;max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.agency-cell{color:#94a3b8;font-size:0.78rem;max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.desc-cell{color:#64748b;font-size:0.78rem;max-width:280px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.table-footer{padding:12px 24px;border-top:1px solid #2d3748;color:#475569;font-size:0.75rem;display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;}
+.tag{display:inline-block;padding:2px 8px;border-radius:4px;font-size:0.7rem;font-weight:600;white-space:nowrap;}
+.tag-servicenow{background:#0f2d1a;color:#34d399;border:1px solid #166534;}
+.tag-appian{background:#1a1040;color:#a78bfa;border:1px solid #4c1d95;}
+.tag-power-platform{background:#1a2040;color:#60a5fa;border:1px solid #1e3a8a;}
+.tag-outsystems{background:#1a1f10;color:#86efac;border:1px solid #14532d;}
+.tag-mendix{background:#1a1020;color:#c4b5fd;border:1px solid #581c87;}
+.tag-pega{background:#1f1a10;color:#fbbf24;border:1px solid #92400e;}
+.tag-creatio{background:#1a1020;color:#e879f9;border:1px solid #701a75;}
+.tag-nintex{background:#1a2010;color:#bef264;border:1px solid #365314;}
+.tag-palantir{background:#1a1030;color:#c084fc;border:1px solid #6b21a8;}
+.tag-uipath{background:#1a2010;color:#fb923c;border:1px solid #9a3412;}
+.tag-automation-anywhere{background:#1a1520;color:#f472b6;border:1px solid #9d174d;}
+.tag-blue-prism{background:#101a2d;color:#38bdf8;border:1px solid #075985;}
+.tag-salesforce{background:#101a2d;color:#38bdf8;border:1px solid #0369a1;}
+.tag-oracle-apex{background:#1f1510;color:#f87171;border:1px solid #991b1b;}
+.tag-sap{background:#1a2010;color:#a3e635;border:1px solid #3f6212;}
+.tag-smartsheet{background:#101a20;color:#2dd4bf;border:1px solid #115e59;}
+.tag-quickbase{background:#1a1520;color:#e879f9;border:1px solid #7e22ce;}
+.tag-mulesoft{background:#101a2d;color:#60a5fa;border:1px solid #1e40af;}
+.tag-boomi{background:#1a1020;color:#a78bfa;border:1px solid #5b21b6;}
+.tag-tableau{background:#101520;color:#818cf8;border:1px solid #3730a3;}
+.tag-bizagi{background:#1a2010;color:#a3e635;border:1px solid #4d7c0f;}
+.tag-retool{background:#1a1f2e;color:#fbbf24;border:1px solid #92400e;}
+.tag-rpa-general{background:#1a1520;color:#f0abfc;border:1px solid #86198f;}
+.tag-low-code{background:#1a1f2e;color:#94a3b8;border:1px solid #334155;}
+.tag-no-code{background:#1a1f2e;color:#94a3b8;border:1px solid #334155;}
+.tag-low-code-general{background:#1a1f2e;color:#94a3b8;border:1px solid #334155;}
+.tag-no-code-general{background:#1a1f2e;color:#94a3b8;border:1px solid #334155;}
+.tag-radcitizen-dev{background:#1a2030;color:#7dd3fc;border:1px solid #0c4a6e;}
+.tag-other{background:#1a1f2e;color:#64748b;border:1px solid #1e293b;}
+.tag-other-lcnc{background:#1a1f2e;color:#64748b;border:1px solid #1e293b;}
+.hidden{display:none!important;}
+.detail-row td{padding:0!important;border-bottom:1px solid #1e2535;}
+.detail-row.collapsed .detail-content{display:none;}
+.detail-content{background:#141820;padding:16px 24px;border-top:1px solid #2d3748;}
+.detail-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;}
+.detail-section h4{font-size:0.78rem;color:#64748b;text-transform:uppercase;letter-spacing:0.06em;margin-bottom:8px;}
+.detail-desc{font-size:0.8rem;color:#94a3b8;line-height:1.6;max-height:200px;overflow-y:auto;}
+.detail-meta{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:10px;}
+.detail-meta-item{font-size:0.75rem;color:#64748b;}
+.detail-meta-item strong{color:#94a3b8;}
+.doc-list{list-style:none;padding:0;margin:0;}
+.doc-list li{padding:6px 0;border-bottom:1px solid #1e2535;font-size:0.78rem;}
+.doc-list li:last-child{border-bottom:none;}
+.doc-list a{color:#60a5fa;text-decoration:none;}
+.doc-list a:hover{text-decoration:underline;}
+.doc-summary{font-size:0.75rem;color:#64748b;margin-top:4px;line-height:1.5;}
+.expand-btn{background:none;border:none;color:#475569;cursor:pointer;font-size:0.75rem;padding:2px 4px;transition:transform 0.15s;}
+.expand-btn.open{transform:rotate(90deg);color:#60a5fa;}
+.new-badge{display:inline-block;background:#1e3a1e;color:#4ade80;font-size:0.6rem;font-weight:700;padding:1px 6px;border-radius:3px;margin-left:6px;vertical-align:middle;}
+.set-aside-cell{font-size:0.7rem;color:#fbbf24;max-width:100px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.fetch-docs-btn{background:#1e293b;border:1px solid #334155;color:#60a5fa;font-size:0.7rem;padding:3px 8px;border-radius:4px;cursor:pointer;white-space:nowrap;}
+.fetch-docs-btn:hover{background:#334155;}
+.fetch-docs-btn:disabled{opacity:0.5;cursor:not-allowed;}
+.location-cell{font-size:0.7rem;color:#64748b;}
+.badge{display:inline-block;padding:2px 10px;border-radius:4px;font-size:0.72rem;font-weight:600;white-space:nowrap;}
+.badge-red{background:#2d1515;color:#f87171;border:1px solid #7f1d1d;}
+.badge-green{background:#0f2d1a;color:#34d399;border:1px solid #166534;}
+.badge-gray{background:#1e2535;color:#64748b;border:1px solid #334155;}
+.sol-info{background:#1a1f2e;border:1px solid #2d3748;border-radius:12px;padding:16px 24px;margin-bottom:20px;display:flex;align-items:center;gap:16px;flex-wrap:wrap;}
+.sol-info-text{font-size:0.8rem;color:#64748b;line-height:1.6;}
+.sol-info-text strong{color:#94a3b8;}
+.star-note{font-size:0.75rem;color:#64748b;margin-top:4px;}
+/* Army tab styles */
+.army-hero{background:linear-gradient(135deg,#0f1a0f,#0d1a2d);border:1px solid #1e3a1e;border-radius:12px;padding:24px 28px;margin-bottom:20px;position:relative;overflow:hidden;}
+.army-hero::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,#16a34a,#15803d,#166534);}
+.army-hero-title{font-size:1.1rem;font-weight:700;color:#86efac;margin-bottom:6px;}
+.army-hero-sub{font-size:0.82rem;color:#4ade80;opacity:0.75;margin-bottom:16px;}
+.army-summary{font-size:0.83rem;color:#94a3b8;line-height:1.7;max-width:900px;}
+.army-summary strong{color:#86efac;}
+.policy-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:20px;}
+.policy-card{background:#0f1a0f;border:1px solid #1e3a1e;border-radius:10px;padding:16px 18px;position:relative;overflow:hidden;}
+.policy-card::before{content:'';position:absolute;top:0;left:0;width:3px;height:100%;background:linear-gradient(180deg,#16a34a,#166534);}
+.policy-card-num{font-family:monospace;font-size:0.72rem;color:#4ade80;font-weight:600;margin-bottom:4px;}
+.policy-card-title{font-size:0.82rem;font-weight:600;color:#e2e8f0;margin-bottom:6px;line-height:1.3;}
+.policy-card-date{font-size:0.72rem;color:#64748b;}
+.policy-card-desc{font-size:0.77rem;color:#94a3b8;margin-top:8px;line-height:1.5;}
+.platforms-section{background:#1a1f2e;border:1px solid #2d3748;border-radius:12px;padding:20px 24px;margin-bottom:20px;}
+.platforms-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:14px;}
+.platform-pill{background:#0f1117;border:1px solid #1e3a1e;border-radius:8px;padding:12px 14px;}
+.platform-pill-name{font-size:0.82rem;font-weight:600;color:#86efac;margin-bottom:4px;}
+.platform-pill-type{font-size:0.72rem;color:#4ade80;margin-bottom:6px;}
+.platform-pill-desc{font-size:0.72rem;color:#64748b;line-height:1.4;}
+.platform-pill.special{border-color:#1e3a8a;background:#0d1a2d;}
+.platform-pill.special .platform-pill-name{color:#60a5fa;}
+.platform-pill.special .platform-pill-type{color:#93c5fd;}
+.signal-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:20px;}
+.signal-card{background:#1a1f2e;border:1px solid #2d3748;border-radius:12px;padding:20px 24px;}
+.signal-card-title{font-size:0.85rem;font-weight:600;color:#94a3b8;text-transform:uppercase;letter-spacing:0.06em;margin-bottom:14px;}
+.signal-item{display:flex;gap:12px;margin-bottom:12px;align-items:flex-start;}
+.signal-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0;margin-top:5px;}
+.signal-dot.green{background:#16a34a;}
+.signal-dot.blue{background:#3b82f6;}
+.signal-dot.yellow{background:#f59e0b;}
+.signal-dot.red{background:#ef4444;}
+.signal-text{font-size:0.8rem;color:#94a3b8;line-height:1.5;}
+.signal-text strong{color:#e2e8f0;}
+.quote-card{background:#0f1a0f;border:1px solid #1e3a1e;border-radius:10px;padding:18px 20px;margin-bottom:12px;position:relative;}
+.quote-card::before{content:'"';position:absolute;top:10px;left:14px;font-size:2rem;color:#16a34a;opacity:0.4;font-family:Georgia,serif;line-height:1;}
+.quote-text{font-size:0.8rem;color:#94a3b8;line-height:1.65;padding-left:20px;font-style:italic;}
+.quote-source{font-size:0.72rem;color:#4ade80;margin-top:8px;padding-left:20px;font-style:normal;font-weight:600;}
+.army-opp{background:#0d1a2d;border:1px solid #1e3a8a;border-radius:12px;padding:20px 24px;margin-bottom:20px;}
+.army-opp-header{display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:10px;margin-bottom:14px;}
+.army-opp-title{font-size:1rem;font-weight:700;color:#93c5fd;line-height:1.3;}
+.army-opp-badge{background:#1e3a8a;color:#60a5fa;font-size:0.72rem;font-weight:600;padding:3px 10px;border-radius:4px;white-space:nowrap;}
+.army-opp-meta{display:flex;flex-wrap:wrap;gap:16px;margin-bottom:14px;}
+.army-opp-meta-item{font-size:0.78rem;color:#64748b;}
+.army-opp-meta-item strong{color:#94a3b8;}
+.army-opp-desc{font-size:0.8rem;color:#94a3b8;line-height:1.65;margin-bottom:14px;}
+.army-opp-link{color:#60a5fa;font-size:0.82rem;text-decoration:none;display:inline-flex;align-items:center;gap:4px;}
+.army-opp-link:hover{color:#93c5fd;}
+.section-heading{font-size:0.85rem;font-weight:600;color:#94a3b8;text-transform:uppercase;letter-spacing:0.06em;margin-bottom:14px;}
+.engage-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:20px;}
+.engage-card{background:#1a1f2e;border:1px solid #2d3748;border-radius:10px;padding:16px 18px;}
+.engage-step{font-size:0.7rem;font-weight:700;color:#f59e0b;text-transform:uppercase;letter-spacing:0.08em;margin-bottom:6px;}
+.engage-title{font-size:0.85rem;font-weight:600;color:#e2e8f0;margin-bottom:8px;}
+.engage-desc{font-size:0.77rem;color:#64748b;line-height:1.5;}
+.engage-desc strong{color:#94a3b8;}
+.warning-card{background:#1a1207;border:1px solid #713f12;border-radius:10px;padding:16px 20px;margin-bottom:20px;}
+.warning-title{font-size:0.82rem;font-weight:600;color:#fbbf24;margin-bottom:8px;}
+.warning-text{font-size:0.78rem;color:#d97706;line-height:1.5;}
+.timeline-row{display:flex;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid #1e2535;}
+.timeline-row:last-child{border-bottom:none;}
+.timeline-date{font-size:0.72rem;font-family:monospace;color:#4ade80;width:100px;flex-shrink:0;}
+.timeline-doc{font-size:0.78rem;font-weight:600;color:#e2e8f0;flex:1;}
+.timeline-desc{font-size:0.75rem;color:#64748b;flex:2;}
+.tag-army{background:#0f2d1a;color:#4ade80;border:1px solid #166534;}
+.tag-pending{background:#1a1207;color:#fbbf24;border:1px solid #713f12;}
+.kpi-grid-5{display:grid;grid-template-columns:repeat(5,1fr);gap:14px;margin-bottom:20px;}
+.loading-msg{text-align:center;color:#475569;padding:40px;font-size:0.85rem;}
+.pagination{display:flex;gap:8px;align-items:center;justify-content:center;padding:12px;}
+.pagination button{background:#1a1f2e;border:1px solid #2d3748;color:#94a3b8;padding:6px 14px;border-radius:6px;cursor:pointer;font-size:0.78rem;}
+.pagination button:hover{border-color:#3b82f6;color:#60a5fa;}
+.pagination button:disabled{opacity:0.3;cursor:default;}
+.pagination span{color:#64748b;font-size:0.78rem;}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">
+    <h1>Federal LCNC Contract Intelligence</h1>
+    <div class="sub">Low Code / No Code · Power Platform · ServiceNow · Appian · and more</div>
+  </div>
+  <div class="hmeta">
+    <div class="dr" id="dateRange">Loading data...</div>
+    <div class="rbadge">USASpending.gov + SAM.gov</div>
+    <div style="margin-top:4px;" id="lastUpdated"></div>
+  </div>
+</header>
+<div class="container">
+
+<div class="tabs">
+  <button class="tab-btn active" onclick="switchTab('awards',this)">Awarded Contracts <span id="awardsBadge" style="background:#2d3748;padding:1px 7px;border-radius:10px;font-size:0.78rem;"></span></button>
+  <button class="tab-btn" onclick="switchTab('solicitations',this)">Active Solicitations <span id="solsBadge" style="background:#2d3748;padding:1px 7px;border-radius:10px;font-size:0.78rem;"></span></button>
+  <button class="tab-btn" onclick="switchTab('powerplatform',this)">Power Platform Intel</button>
+  <button class="tab-btn" onclick="switchTab('analytics',this)">Deep Analytics</button>
+  <button class="tab-btn" onclick="switchTab('army',this)">Army Intelligence</button>
+</div>
+
+<!-- AWARDS TAB -->
+<div class="tab-panel active" id="tab-awards">
+  <div class="kpi-grid">
+    <div class="kpi-card blue"><div class="kpi-label">Total Contracts</div><div class="kpi-value" id="kpi-total-contracts">--</div><div class="kpi-sub">FY2026 (Oct 1 – present)</div></div>
+    <div class="kpi-card green"><div class="kpi-label">Total Obligated Value</div><div class="kpi-value" id="kpi-total-obligated">--</div><div class="kpi-sub">FY2026 across all LCNC platforms</div></div>
+    <div class="kpi-card purple"><div class="kpi-label">Top Buying Agency</div><div class="kpi-value" id="kpi-top-agency" style="font-size:1.1rem;padding-top:6px;">--</div><div class="kpi-sub" id="kpi-top-agency-sub"></div></div>
+    <div class="kpi-card orange"><div class="kpi-label">Top Contractor</div><div class="kpi-value" id="kpi-top-contractor" style="font-size:0.9rem;padding-top:8px;">--</div><div class="kpi-sub" id="kpi-top-contractor-sub"></div></div>
+  </div>
+  <div class="platform-card"><div class="chart-title">Spend by Platform</div><div class="chart-container"><canvas id="platformChart"></canvas></div></div>
+  <div class="chart-card" style="margin-bottom:24px;"><div class="chart-title">Monthly Spend Trend by Platform (FY2026)</div><div class="chart-container" style="height:320px;"><canvas id="trendChart"></canvas></div></div>
+  <div class="charts-grid">
+    <div class="chart-card"><div class="chart-title">Top Agencies by Spend</div><div class="chart-container"><canvas id="agencyChart"></canvas></div></div>
+    <div class="chart-card"><div class="chart-title">Top Contractors by Spend</div><div class="chart-container"><canvas id="vendorChart"></canvas></div></div>
+  </div>
+  <!-- Vendor Analysis -->
+  <div class="chart-card" style="margin-bottom:24px;">
+    <div class="chart-title">Vendor Win Analysis — Who's Winning What</div>
+    <div id="vendorAnalysis" style="font-size:0.78rem;color:#64748b;">Loading vendor analysis...</div>
+  </div>
+
+  <div class="table-card">
+    <div class="table-header">
+      <div class="table-title">Recent Awards <span id="awardTableCount" style="color:#334155;font-size:0.75rem;text-transform:none;font-weight:400;"></span></div>
+      <label style="display:flex;align-items:center;gap:6px;font-size:0.78rem;color:#94a3b8;cursor:pointer;user-select:none;">
+        <input type="checkbox" id="excludeLicensing" checked onchange="loadContracts(1)" style="accent-color:#3b82f6;cursor:pointer;">
+        Hide licensing &amp; renewals
+      </label>
+      <input type="text" class="search-box" placeholder="Filter by vendor, agency, description..." id="awardSearch" oninput="filterAwards()">
+    </div>
+    <div class="table-wrap">
+      <table><thead><tr>
+        <th onclick="sortTable('awardBody',0)">Award ID</th>
+        <th onclick="sortTable('awardBody',1)">Contractor</th>
+        <th onclick="sortTable('awardBody',2)">Amount</th>
+        <th>Platform</th>
+        <th onclick="sortTable('awardBody',4)">Agency</th>
+        <th onclick="sortTable('awardBody',5)">Date</th>
+        <th>Description</th>
+      </tr></thead>
+      <tbody id="awardBody"><tr><td colspan="7" class="loading-msg">Loading contracts...</td></tr></tbody></table>
+    </div>
+    <div class="table-footer">
+      <span id="awardCount"></span>
+      <span style="color:#334155;font-size:0.72rem;">Source: USASpending.gov · FY2026 (Oct 1, 2025 – present) · 25+ LCNC platforms tracked</span>
+    </div>
+    <div class="pagination" id="awardPagination"></div>
+  </div>
+</div>
+
+<!-- SOLICITATIONS TAB -->
+<div class="tab-panel" id="tab-solicitations">
+  <div class="kpi-grid">
+    <div class="kpi-card blue"><div class="kpi-label">Open Solicitations</div><div class="kpi-value" id="kpi-sol-open">--</div><div class="kpi-sub">Active on SAM.gov</div></div>
+    <div class="kpi-card red"><div class="kpi-label">Due Within 14 Days</div><div class="kpi-value" id="kpi-sol-due">--</div><div class="kpi-sub">Act fast</div></div>
+    <div class="kpi-card purple"><div class="kpi-label">Agencies Buying</div><div class="kpi-value" id="kpi-sol-agencies">--</div><div class="kpi-sub">Unique departments</div></div>
+    <div class="kpi-card orange"><div class="kpi-label">Title Matches</div><div class="kpi-value" id="kpi-sol-titles">--</div><div class="kpi-sub">LCNC named in title</div></div>
+  </div>
+  <div class="charts-grid">
+    <div class="chart-card"><div class="chart-title">Open Solicitations by Platform</div><div class="chart-container"><canvas id="solPlatChart"></canvas></div></div>
+    <div class="chart-card"><div class="chart-title">Open Solicitations by Agency</div><div class="chart-container"><canvas id="solAgencyChart"></canvas></div></div>
+  </div>
+  <div class="sol-info">
+    <div class="sol-info-text">
+      <strong>Data source:</strong> SAM.gov Contract Opportunities Full CSV (Public) · Filtered for active solicitations mentioning LCNC platforms in title or description · FY2026<br>
+      <span class="star-note">* = LCNC keyword appears in opportunity title (higher signal) · Unmarked = keyword in description only</span>
+    </div>
+  </div>
+  <div class="table-card">
+    <div class="table-header">
+      <div class="table-title">Active Solicitations <span id="solTableCount" style="color:#334155;font-size:0.75rem;text-transform:none;font-weight:400;"></span></div>
+      <input type="text" class="search-box" placeholder="Filter by title, agency, platform..." id="solSearch" oninput="filterSols()">
+    </div>
+    <div class="table-wrap">
+      <table><thead><tr>
+        <th style="width:20px;"></th>
+        <th onclick="sortTable('solBody',1)">Sol #</th>
+        <th onclick="sortTable('solBody',2)">Title</th>
+        <th>Platform</th>
+        <th>Type</th>
+        <th onclick="sortTable('solBody',5)">Agency</th>
+        <th>Set-Aside</th>
+        <th onclick="sortTable('solBody',7)">Posted</th>
+        <th onclick="sortTable('solBody',8)">Deadline</th>
+        <th>Link</th>
+        <th>Docs</th>
+      </tr></thead>
+      <tbody id="solBody"><tr><td colspan="11" class="loading-msg">Loading solicitations...</td></tr></tbody></table>
+    </div>
+    <div class="table-footer">
+      <span id="solCount"></span>
+      <span style="color:#334155;font-size:0.72rem;">Source: SAM.gov Full CSV · Active only · * = title match · Click row to expand details</span>
+    </div>
+  </div>
+</div>
+
+<!-- POWER PLATFORM FOCUS TAB -->
+<div class="tab-panel" id="tab-powerplatform">
+  <div class="kpi-grid">
+    <div class="kpi-card blue"><div class="kpi-label">Power Platform Spend</div><div class="kpi-value" id="pp-kpi-spend">--</div><div class="kpi-sub" id="pp-kpi-share">Market share loading...</div></div>
+    <div class="kpi-card green"><div class="kpi-label">PP Contract Wins</div><div class="kpi-value" id="pp-kpi-wins">--</div><div class="kpi-sub">FY2026</div></div>
+    <div class="kpi-card purple"><div class="kpi-label">Active PP Solicitations</div><div class="kpi-value" id="pp-kpi-sols">--</div><div class="kpi-sub">Open on SAM.gov</div></div>
+    <div class="kpi-card orange"><div class="kpi-label">Top PP Competitor</div><div class="kpi-value" id="pp-kpi-competitor" style="font-size:1.1rem;padding-top:6px;">--</div><div class="kpi-sub" id="pp-kpi-competitor-sub"></div></div>
+  </div>
+
+  <div class="charts-grid">
+    <div class="chart-card"><div class="chart-title">Power Platform vs Competitors — Monthly Spend</div><div class="chart-container" style="height:300px;"><canvas id="ppTrendChart"></canvas></div></div>
+    <div class="chart-card"><div class="chart-title">Market Share by Platform</div><div class="chart-container" style="height:300px;"><canvas id="ppShareChart"></canvas></div></div>
+  </div>
+
+  <div class="charts-grid">
+    <div class="chart-card"><div class="chart-title">Avg Deal Size Comparison</div><div class="chart-container" style="height:260px;"><canvas id="ppDealChart"></canvas></div></div>
+    <div class="chart-card"><div class="chart-title">Contract Win Count by Platform</div><div class="chart-container" style="height:260px;"><canvas id="ppWinChart"></canvas></div></div>
+  </div>
+
+  <!-- PP Vendors -->
+  <div class="chart-card" style="margin-bottom:24px;">
+    <div class="chart-title">Who's Winning Power Platform Contracts</div>
+    <div id="ppVendorTable" style="font-size:0.78rem;color:#64748b;">Loading...</div>
+  </div>
+
+  <!-- Agency Overlap -->
+  <div class="chart-card" style="margin-bottom:24px;">
+    <div class="chart-title">Agency Cross-Buy Analysis — Where PP Agencies Also Spend</div>
+    <div id="ppAgencyOverlap" style="font-size:0.78rem;color:#64748b;">Loading...</div>
+  </div>
+
+  <!-- PP Pipeline -->
+  <div class="table-card">
+    <div class="table-header">
+      <div class="table-title">Power Platform Solicitation Pipeline</div>
+    </div>
+    <div class="table-wrap">
+      <table><thead><tr>
+        <th>Sol #</th><th>Title</th><th>Agency</th><th>Type</th><th>Posted</th><th>Deadline</th><th>Link</th>
+      </tr></thead>
+      <tbody id="ppSolBody"><tr><td colspan="7" class="loading-msg">Loading...</td></tr></tbody></table>
+    </div>
+  </div>
+</div>
+
+<!-- DEEP ANALYTICS TAB -->
+<div class="tab-panel" id="tab-analytics">
+
+  <!-- Sub-navigation for analytics sections -->
+  <div style="display:flex;gap:8px;margin-bottom:20px;flex-wrap:wrap;">
+    <button class="tab-btn active" onclick="showAnalyticsSection('competitive',this)" style="font-size:0.78rem;padding:6px 14px;">Competitive Matrix</button>
+    <button class="tab-btn" onclick="showAnalyticsSection('velocity',this)" style="font-size:0.78rem;padding:6px 14px;">Velocity & Momentum</button>
+    <button class="tab-btn" onclick="showAnalyticsSection('incumbents',this)" style="font-size:0.78rem;padding:6px 14px;">Incumbent Analysis</button>
+    <button class="tab-btn" onclick="showAnalyticsSection('setaside',this)" style="font-size:0.78rem;padding:6px 14px;">Set-Aside Analysis</button>
+    <button class="tab-btn" onclick="showAnalyticsSection('geo',this)" style="font-size:0.78rem;padding:6px 14px;">Geographic Map</button>
+    <button class="tab-btn" onclick="showAnalyticsSection('naics',this)" style="font-size:0.78rem;padding:6px 14px;">NAICS Codes</button>
+    <button class="tab-btn" onclick="showAnalyticsSection('agency',this)" style="font-size:0.78rem;padding:6px 14px;">Agency Profiles</button>
+  </div>
+
+  <!-- COMPETITIVE MATRIX -->
+  <div class="analytics-section" id="sec-competitive">
+    <div class="chart-card" style="margin-bottom:20px;">
+      <div class="chart-title">Platform Head-to-Head Comparison</div>
+      <div class="table-wrap" id="matrixTable" style="font-size:0.78rem;">Loading competitive matrix...</div>
+    </div>
+    <div class="charts-grid">
+      <div class="chart-card"><div class="chart-title">Agency Overlap — Multi-Platform Buyers</div><div id="overlapContent" style="font-size:0.78rem;color:#64748b;">Loading...</div></div>
+      <div class="chart-card"><div class="chart-title">Top Vendors per Platform</div><div id="matrixVendors" style="font-size:0.78rem;color:#64748b;">Loading...</div></div>
+    </div>
+  </div>
+
+  <!-- VELOCITY & MOMENTUM -->
+  <div class="analytics-section hidden" id="sec-velocity">
+    <div class="chart-card" style="margin-bottom:20px;">
+      <div class="chart-title">Platform Momentum — Last 90 Days vs Prior 90 Days</div>
+      <div class="chart-container" style="height:320px;"><canvas id="momentumChart"></canvas></div>
+    </div>
+    <div class="chart-card" style="margin-bottom:20px;">
+      <div class="chart-title">Contract Velocity by Platform</div>
+      <div class="table-wrap" id="velocityTable" style="font-size:0.78rem;">Loading...</div>
+    </div>
+  </div>
+
+  <!-- INCUMBENT ANALYSIS -->
+  <div class="analytics-section hidden" id="sec-incumbents">
+    <div class="kpi-grid">
+      <div class="kpi-card blue"><div class="kpi-label">Total Agencies</div><div class="kpi-value" id="inc-total">--</div></div>
+      <div class="kpi-card green"><div class="kpi-label">Multi-Vendor Agencies</div><div class="kpi-value" id="inc-multi">--</div></div>
+      <div class="kpi-card orange"><div class="kpi-label">Single-Vendor Lock-In</div><div class="kpi-value" id="inc-single">--</div></div>
+      <div class="kpi-card red"><div class="kpi-label">Vulnerable Incumbents</div><div class="kpi-value" id="inc-vulnerable">--</div></div>
+    </div>
+    <div class="chart-card" style="margin-bottom:20px;">
+      <div class="chart-title">Incumbent Map — Who Holds Each Agency</div>
+      <div class="table-wrap" id="incumbentTable" style="font-size:0.78rem;">Loading...</div>
+    </div>
+  </div>
+
+  <!-- SET-ASIDE ANALYSIS -->
+  <div class="analytics-section hidden" id="sec-setaside">
+    <div class="charts-grid">
+      <div class="chart-card"><div class="chart-title">Solicitations by Set-Aside Type</div><div class="chart-container"><canvas id="setAsideChart"></canvas></div></div>
+      <div class="chart-card"><div class="chart-title">Platform Breakdown per Set-Aside</div><div id="setAsideBreakdown" style="font-size:0.78rem;color:#64748b;">Loading...</div></div>
+    </div>
+    <div class="table-card" style="margin-top:20px;">
+      <div class="table-header"><div class="table-title">Active Small Business Opportunities</div></div>
+      <div class="table-wrap">
+        <table><thead><tr><th>Sol #</th><th>Title</th><th>Platform</th><th>Set-Aside</th><th>Agency</th><th>Deadline</th><th>Link</th></tr></thead>
+        <tbody id="sbBody"><tr><td colspan="7" class="loading-msg">Loading...</td></tr></tbody></table>
+      </div>
+    </div>
+  </div>
+
+  <!-- GEOGRAPHIC ANALYSIS -->
+  <div class="analytics-section hidden" id="sec-geo">
+    <div class="charts-grid">
+      <div class="chart-card"><div class="chart-title">Solicitations by State</div><div class="chart-container" style="height:400px;"><canvas id="geoStateChart"></canvas></div></div>
+      <div class="chart-card"><div class="chart-title">Top Cities</div><div class="chart-container" style="height:400px;"><canvas id="geoCityChart"></canvas></div></div>
+    </div>
+    <div class="chart-card" style="margin-top:20px;">
+      <div class="chart-title">State-Level Detail</div>
+      <div id="geoStateDetail" style="font-size:0.78rem;color:#64748b;">Loading...</div>
+    </div>
+  </div>
+
+  <!-- NAICS ANALYSIS -->
+  <div class="analytics-section hidden" id="sec-naics">
+    <div class="chart-card" style="margin-bottom:20px;">
+      <div class="chart-title">Top NAICS Codes for LCNC Solicitations</div>
+      <div class="chart-container" style="height:300px;"><canvas id="naicsChart"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title">NAICS Code Detail</div>
+      <div class="table-wrap" id="naicsTable" style="font-size:0.78rem;">Loading...</div>
+    </div>
+  </div>
+
+  <!-- AGENCY PROFILES -->
+  <div class="analytics-section hidden" id="sec-agency">
+    <div class="chart-card" style="margin-bottom:20px;">
+      <div class="chart-title">Top Agencies by LCNC Spend</div>
+      <div class="chart-container" style="height:350px;"><canvas id="agencyProfileChart"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title">Agency Breakdown</div>
+      <div class="table-wrap" id="agencyProfileTable" style="font-size:0.78rem;">Loading...</div>
+    </div>
+    <!-- Agency drill-down modal -->
+    <div class="chart-card hidden" id="agencyDrilldown" style="margin-top:20px;">
+      <div class="chart-title" id="agencyDrilldownTitle">Agency Detail</div>
+      <div id="agencyDrilldownContent" style="font-size:0.78rem;color:#64748b;">Loading...</div>
+    </div>
+  </div>
+
+</div>
+
+<!-- ARMY INTELLIGENCE TAB (static content) -->
+<div class="tab-panel" id="tab-army">
+
+  <div class="army-hero">
+    <div class="army-hero-title">Army LCNC Intelligence Brief</div>
+    <div class="army-hero-sub">Based on 8 Army CIO Policy Documents · Updated March 2026</div>
+    <div class="army-summary">
+      The Army has issued a <strong>formal LCNC governance framework</strong> (CIO-076, July 2025) establishing 7 approved enterprise LCNC platforms and a structured acquisition pathway. The framework is directly tied to the Army's <strong>Digital Transformation Strategy targeting Waypoint 2028</strong>. Commercial vendors (ServiceNow, Appian, Power Platform, etc.) are <strong>not currently listed as approved Army LCNC platforms</strong> — but the ECMA Cloud Governance Council nomination process is open. The key active opportunity is the <strong>PEO EBS-C Sources Sought for an LCNC Application Ecosystem for Army Logistics and Finance</strong> — a bellwether for where Army acquisition spend is heading.
+    </div>
+  </div>
+
+  <div class="kpi-grid-5">
+    <div class="kpi-card green"><div class="kpi-label">CIO Policy Docs</div><div class="kpi-value">8</div><div class="kpi-sub">Analyzed from Army CIO</div></div>
+    <div class="kpi-card blue"><div class="kpi-label">Approved Platforms</div><div class="kpi-value">7</div><div class="kpi-sub">Per CIO-076 (Jul 2025)</div></div>
+    <div class="kpi-card orange"><div class="kpi-label">Active Army Opps</div><div class="kpi-value">6</div><div class="kpi-sub">Sources sought, active on SAM</div></div>
+    <div class="kpi-card purple"><div class="kpi-label">Strategy Target</div><div class="kpi-value" style="font-size:1.1rem;padding-top:6px;">Waypoint 2028</div><div class="kpi-sub">Army Digital Transformation</div></div>
+    <div class="kpi-card red"><div class="kpi-label">Commercial Platforms Approved</div><div class="kpi-value">0</div><div class="kpi-sub">ECMA process open for nominations</div></div>
+  </div>
+
+  <div class="platforms-section" style="margin-bottom:20px;">
+    <div class="section-heading">Army CIO Policy Timeline</div>
+    <div class="timeline-row"><div class="timeline-date">Jul 2024</div><div class="timeline-doc">CIO-036 · Army Enterprise Data Product Definition</div><div class="timeline-desc">Defines what constitutes an Army data product; shapes how LCNC apps must handle data outputs and data portability requirements</div></div>
+    <div class="timeline-row"><div class="timeline-date">Mar 2025</div><div class="timeline-doc">CIO – Data Platform Guidance</div><div class="timeline-desc">Establishes the 7 Army data platforms as canonical; LCNC tools must integrate with these platforms via APIs</div></div>
+    <div class="timeline-row"><div class="timeline-date">Apr 2025</div><div class="timeline-doc">CIO-071 · Data Stewardship Roles & Responsibilities</div><div class="timeline-desc">Defines data steward roles; LCNC apps must comply with Army data stewardship chain and access controls</div></div>
+    <div class="timeline-row"><div class="timeline-date">Jun 2025</div><div class="timeline-doc">CIO-077 · Interim Army Approved Products List (APL)</div><div class="timeline-desc">Supersedes CIO-074; all software products must appear on interim APL before deployment — critical compliance gate for vendors</div></div>
+    <div class="timeline-row"><div class="timeline-date">Jul 2025</div><div class="timeline-doc">CIO-075 · RMF Modernization</div><div class="timeline-desc">Updates Risk Management Framework for cloud; LCNC platforms must operate within ATO inherited from host platform</div></div>
+    <div class="timeline-row"><div class="timeline-date">Jul 31, 2025</div><div class="timeline-doc" style="color:#86efac;">CIO-076 · Army LCNC Development Guidance (KEY)</div><div class="timeline-desc">Primary LCNC policy: establishes 7 approved platforms, ECMA nomination process, quarterly KPI reporting, ATO inheritance rules</div></div>
+    <div class="timeline-row"><div class="timeline-date">Sep 2025</div><div class="timeline-doc">CIO-092 · Data Modernization / Vantage Mandate</div><div class="timeline-desc">Directs Army-wide data centralization to Vantage; all LCNC solutions must integrate with Army Vantage as the data layer</div></div>
+    <div class="timeline-row"><div class="timeline-date">Ongoing</div><div class="timeline-doc">Army Digital Transformation Strategy 2028</div><div class="timeline-desc">Overarching strategy: cloud-first (cArmy), open APIs, minimize vendor lock-in, Enterprise License Agreements, Waypoint 2028 goal</div></div>
+  </div>
+
+  <div class="platforms-section" style="margin-bottom:20px;">
+    <div class="section-heading">Army-Approved LCNC Platforms (CIO-076)</div>
+    <div style="font-size:0.78rem;color:#64748b;margin-bottom:14px;">Per memorandum ADD-GOV-DS-076 signed by CIO Leonel T. Garciga on July 31, 2025. Commercial platforms must go through the ECMA Cloud Governance Council nomination process to be added.</div>
+    <div class="platforms-grid">
+      <div class="platform-pill"><div class="platform-pill-name">Army Vantage</div><div class="platform-pill-type">Data Analytics Platform</div><div class="platform-pill-desc">Primary hub for consolidating Title 10 data. CIO-092 mandates Army-wide data centralization here. AI algorithm integration for business and readiness processes.</div></div>
+      <div class="platform-pill"><div class="platform-pill-name">Army Intelligence Data Platform</div><div class="platform-pill-type">Intelligence Data</div><div class="platform-pill-desc">Approved Army data platform for intelligence-domain data. LCNC apps in this domain must be built within this platform.</div></div>
+      <div class="platform-pill"><div class="platform-pill-name">ADVANA</div><div class="platform-pill-type">DoD Analytics (Defense-wide)</div><div class="platform-pill-desc">DoD-level decision making analytics platform. Supports Project Convergence and JADC2 use cases. Army-approved as a data platform for LCNC integration.</div></div>
+      <div class="platform-pill"><div class="platform-pill-name">Gabriel Nimbus</div><div class="platform-pill-type">Data Platform</div><div class="platform-pill-desc">Approved Army data platform. LCNC solutions operating in this domain inherit Gabriel Nimbus's ATO — no separate certification required.</div></div>
+      <div class="platform-pill"><div class="platform-pill-name">Army Resource Cloud</div><div class="platform-pill-type">Cloud / Resource Mgmt</div><div class="platform-pill-desc">Approved Army enterprise cloud resource management platform. LCNC apps built here benefit from existing cybersecurity boundary and ATO.</div></div>
+      <div class="platform-pill"><div class="platform-pill-name">cPeople / PEDE</div><div class="platform-pill-type">HR / Personnel Data</div><div class="platform-pill-desc">Person Event Data Environment. HR and personnel-domain LCNC applications must be built within this platform to comply with CIO-076.</div></div>
+      <div class="platform-pill special"><div class="platform-pill-name">Army 365 (Microsoft 365)</div><div class="platform-pill-type">Built into Base Image — Every User</div><div class="platform-pill-desc">Microsoft 365 suite including Power Platform (Power Apps, Power Automate, Power BI). Built into the base image for every Army user. Largest LCNC footprint by user count.</div></div>
+      <div class="platform-pill" style="border-color:#334155;background:#0f1117;border-style:dashed;"><div class="platform-pill-name" style="color:#475569;">Commercial Platforms</div><div class="platform-pill-type" style="color:#334155;">ServiceNow · Appian · OutSystems · etc.</div><div class="platform-pill-desc" style="color:#334155;">Not currently on approved list. Vendors must be nominated by a PEO or Army Command, assessed by ECMA Cloud Governance Council, then approved by CIO.</div></div>
+    </div>
+  </div>
+
+  <div class="section-heading">Spotlight: Active Army Acquisition</div>
+  <div class="army-opp">
+    <div class="army-opp-header">
+      <div class="army-opp-title">Low-Code/No-Code (LCNC) Application Ecosystem for Army Logistics and Finance</div>
+      <div class="army-opp-badge">Sources Sought · Sol# AppEcosystem</div>
+    </div>
+    <div class="army-opp-meta">
+      <div class="army-opp-meta-item"><strong>Contracting Office:</strong> Army Contracting Command – Rock Island (ACC-RI)</div>
+      <div class="army-opp-meta-item"><strong>PEO:</strong> PEO Enterprise Business Systems – Convergence (EBS-C)</div>
+      <div class="army-opp-meta-item"><strong>Posted:</strong> February 2026</div>
+      <div class="army-opp-meta-item"><strong>NAICS:</strong> 541511 (Custom Computer Programming)</div>
+      <div class="army-opp-meta-item"><strong>Set-Aside:</strong> None specified</div>
+    </div>
+    <div class="army-opp-desc">
+      ACC-RI, on behalf of PEO EBS-C, is seeking information from industry on capabilities to <strong style="color:#93c5fd;">develop, host, integrate, and sustain Low-Code/No-Code applications</strong> in the Army logistics and finance domain. This is a market research Sources Sought — there are <strong style="color:#93c5fd;">6 related notice IDs</strong> on SAM.gov, indicating iterative amendments/updates to the requirement. The fact that PEO EBS-C is issuing this Sources Sought signals they are building toward a competitive procurement. Logistics and finance are among the Army's largest legacy system modernization targets per the Digital Transformation Strategy.
+    </div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;">
+      <a href="https://sam.gov/workspace/contract/opp/5b88ab4d683341e796c184f435e929ab/view" target="_blank" class="army-opp-link">View on SAM.gov</a>
+      <span style="color:#334155;font-size:0.78rem;padding-top:3px;">Also see notice IDs: 2bd3aaaa, 77e49ced, 866ad7f9, a05f8f1a, b1270adb</span>
+    </div>
+  </div>
+
+  <div class="signal-grid">
+    <div class="signal-card">
+      <div class="signal-card-title">What Army is Looking For</div>
+      <div class="signal-item"><div class="signal-dot green"></div><div class="signal-text"><strong>ATO Inheritance:</strong> Solutions must operate within an existing platform ATO. Vendors who can nest apps inside an Army-approved platform boundary (especially Army 365) have a major compliance advantage.</div></div>
+      <div class="signal-item"><div class="signal-dot green"></div><div class="signal-text"><strong>Data Platform Integration:</strong> LCNC apps must integrate with Army's approved data platforms — especially Army Vantage — via open APIs. Native connectors to Army Vantage will be differentiating.</div></div>
+      <div class="signal-item"><div class="signal-dot blue"></div><div class="signal-text"><strong>Citizen Developer Enablement:</strong> Policy explicitly targets non-technical users solving organizational problems. Solutions that enable Army business users — not just developers — will be favored.</div></div>
+      <div class="signal-item"><div class="signal-dot blue"></div><div class="signal-text"><strong>Legacy System Replacement:</strong> Army intends to use LCNC to replace hundreds of routine/transactional legacy systems. Focus areas: logistics (EBS-C), finance, HR (cPeople), readiness reporting.</div></div>
+      <div class="signal-item"><div class="signal-dot yellow"></div><div class="signal-text"><strong>cArmy Cloud Compatibility:</strong> Solutions must operate on or integrate with cArmy (Army's cloud). Cloud-native or hybrid-cloud solutions that run in cArmy are strongly preferred per ADTS.</div></div>
+      <div class="signal-item"><div class="signal-dot yellow"></div><div class="signal-text"><strong>ICAM Integration:</strong> All LCNC platforms must use Army Identity, Credential and Access Management (ICAM) for authentication. No standalone identity solutions.</div></div>
+      <div class="signal-item"><div class="signal-dot red"></div><div class="signal-text"><strong>Zero Trust:</strong> RMF modernization (CIO-075) requires Zero Trust principles. LCNC platforms must align with Zero Trust architecture — not just have ATOs.</div></div>
+    </div>
+    <div class="signal-card">
+      <div class="signal-card-title">Compliance & Governance Requirements</div>
+      <div class="signal-item"><div class="signal-dot green"></div><div class="signal-text"><strong>APL Listing Required:</strong> Per CIO-077, all software must appear on the Army Approved Products List before deployment. Vendors must proactively get listed — this is a pre-sale requirement.</div></div>
+      <div class="signal-item"><div class="signal-dot green"></div><div class="signal-text"><strong>ECMA Nomination Process:</strong> New LCNC platforms require PEO or Command to nominate them to the ECMA Cloud Governance Council. Vendors need an Army sponsor (PEO/Command) to initiate this process.</div></div>
+      <div class="signal-item"><div class="signal-dot blue"></div><div class="signal-text"><strong>Quarterly KPI Reporting:</strong> Platform Owners must provide quarterly performance reports to Army CIO covering deployment speed, user adoption, and cybersecurity incident reduction. Structure offerings around these metrics.</div></div>
+      <div class="signal-item"><div class="signal-dot blue"></div><div class="signal-text"><strong>Data Portability:</strong> Per UDRA (Army Unified Data Reference Architecture), solutions must support data portability and open APIs — no proprietary data lock-in.</div></div>
+      <div class="signal-item"><div class="signal-dot yellow"></div><div class="signal-text"><strong>Onboarding Transparency:</strong> CIO-076 requires Platform Owners to establish clear, transparent onboarding processes and document capabilities for end users. Self-service capability is critical.</div></div>
+      <div class="signal-item"><div class="signal-dot yellow"></div><div class="signal-text"><strong>Fully Burdened Cost Model:</strong> Platform Owners must manage fully burdened costs and propose billing structures (chargeback/showback) for CIO approval. SaaS pricing must fit Army fiscal models.</div></div>
+      <div class="signal-item"><div class="signal-dot red"></div><div class="signal-text"><strong>Enterprise License Agreements:</strong> Army Digital Transformation Strategy explicitly calls for ELAs with strategic vendors to reduce procurement friction. Position for Army-wide ELA — not agency-by-agency deals.</div></div>
+    </div>
+  </div>
+
+  <div class="section-heading">Vendor Engagement Roadmap</div>
+  <div class="engage-grid">
+    <div class="engage-card"><div class="engage-step">Step 1 · Immediate</div><div class="engage-title">Respond to PEO EBS-C Sources Sought</div><div class="engage-desc">Submit a capability statement to ACC-RI for the LCNC Application Ecosystem (Sol# AppEcosystem). Highlight logistics/finance domain expertise, Army platform integrations, and cArmy compatibility. <strong>This is the active Army LCNC procurement signal right now.</strong></div></div>
+    <div class="engage-card"><div class="engage-step">Step 2 · Near-Term</div><div class="engage-title">Get Listed on Army APL (CIO-077)</div><div class="engage-desc">Initiate the interim APL listing process. This is a gate requirement for any Army deployment. Contact: <strong>SAIS-CS policy office</strong>. Without APL listing, even a won contract can't deploy.</div></div>
+    <div class="engage-card"><div class="engage-step">Step 3 · Near-Term</div><div class="engage-title">Secure a PEO/Command as Platform Sponsor</div><div class="engage-desc">ECMA nomination requires a Functional Owner (PEO or Command) to champion your platform. Target PEO EBS-C (given active solicitation), PEO Enterprise Information Systems, or TRADOC G-6 as natural sponsors.</div></div>
+    <div class="engage-card"><div class="engage-step">Step 4 · Mid-Term</div><div class="engage-title">ECMA Cloud Governance Council Nomination</div><div class="engage-desc">Work with your sponsor to submit nomination through ECMA. Be prepared for technical viability assessment. Key criteria: cArmy compatibility, ICAM integration, ATO boundary, Army Vantage API connectivity, data portability.</div></div>
+    <div class="engage-card"><div class="engage-step">Step 5 · Mid-Term</div><div class="engage-title">Structure an Army-Specific Offering</div><div class="engage-desc">Build a demo environment using Army Vantage connectors, Army 365 / Power Platform interoperability, and Zero Trust-aligned architecture. Show chargeback billing model. Focus messaging on <strong>citizen developer enablement</strong> for logistics and finance use cases.</div></div>
+    <div class="engage-card"><div class="engage-step">Step 6 · Long-Term</div><div class="engage-title">Target Enterprise License Agreement</div><div class="engage-desc">Army ADTS explicitly calls for ELAs with strategic vendors to reduce costs and procurement friction. Position for Army-wide ELA through ASA(ALT) (Army Acquisition Executive). Coordinate via CHESS contracts where possible.</div></div>
+  </div>
+
+  <div class="warning-card">
+    <div class="warning-title">Key Risk: Microsoft/Power Platform Has Built-In Advantage</div>
+    <div class="warning-text">Army 365 (Microsoft 365 + Power Platform) is already approved, already on every Army user's desktop, and carries zero additional ATO burden. This gives Power Platform an enormous structural advantage in the citizen developer space. Competing vendors need to demonstrate clear differentiation: superior capabilities for complex multi-step workflows, better enterprise governance, deeper Army Vantage integrations, or lower total cost — not just matching Power Platform features.</div>
+  </div>
+
+  <div class="section-heading">Key Policy Quotes</div>
+  <div class="quote-card"><div class="quote-text">The Army must modernize hundreds of defense business systems that primarily perform routine or common transactional functions. Several of these functions could be streamlined using LCNC solutions, leveraging APIs to authoritative data sources.</div><div class="quote-source">— CIO-076, Army Low-Code/No-Code Development Guidance (July 31, 2025)</div></div>
+  <div class="quote-card"><div class="quote-text">The Department of the Army views the rapid adoption of scalable, secure, LCNC platforms as an essential component of enhancing readiness and modernizing the Force. Accelerating the adoption of these technologies is essential and requires the barriers to entry to be significantly lowered.</div><div class="quote-source">— CIO-076, Platform Adoption Section</div></div>
+  <div class="quote-card"><div class="quote-text">Centralizing data to Vantage is more than a technical upgrade, it is a cultural shift. We are building a data-driven Army where leaders at every level can access timely, trusted information to make informed decisions.</div><div class="quote-source">— CIO-092, Army Data Modernization and Centralization to Vantage (September 2025)</div></div>
+  <div class="quote-card"><div class="quote-text">The Army will establish Enterprise License Agreements (ELA) with strategic vendors to both achieve cost savings and reduce procurement manpower through a single contract, as well as drive accountability for the use of licenses by the Commands.</div><div class="quote-source">— Army Digital Transformation Strategy 2028 (ADTS), LOE 2.2</div></div>
+  <div class="quote-card"><div class="quote-text">The Army will also establish an open technical architecture and open Application Programming Interfaces (APIs) for integration and interoperability in order to minimize vendor lock in and retain flexibility to adopt newer technologies in future.</div><div class="quote-source">— Army Digital Transformation Strategy 2028 (ADTS), Enterprise Business Systems Modernization</div></div>
+
+  <div class="platforms-section" style="margin-top:20px;">
+    <div class="section-heading">Key Contacts & References</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px;font-size:0.78rem;">
+      <div>
+        <div style="color:#86efac;font-weight:600;margin-bottom:6px;">Army CIO</div>
+        <div style="color:#94a3b8;">Leonel T. Garciga</div>
+        <div style="color:#64748b;">Signed CIO-076 July 31, 2025</div>
+        <div style="color:#64748b;margin-top:4px;">Policy inbox: usarmy.pentagon.hqda-cio.mbx.policy-inbox@army.mil</div>
+        <div style="color:#64748b;">Mr. Thomas M. Sasala: (571) 256-4841</div>
+      </div>
+      <div>
+        <div style="color:#86efac;font-weight:600;margin-bottom:6px;">ECMA (Platform Nominations)</div>
+        <div style="color:#94a3b8;">Enterprise Cloud Management Agency</div>
+        <div style="color:#64748b;">Cloud Governance Council</div>
+        <div style="color:#64748b;margin-top:4px;">Route nominations through sponsor PEO/Command → ECMA → CIO determination</div>
+      </div>
+      <div>
+        <div style="color:#86efac;font-weight:600;margin-bottom:6px;">Active Procurement Contact</div>
+        <div style="color:#94a3b8;">ACC-RI (Army Contracting Command – Rock Island)</div>
+        <div style="color:#64748b;">On behalf of PEO Enterprise Business Systems – Convergence (EBS-C)</div>
+        <div style="color:#64748b;margin-top:4px;">Sol# AppEcosystem · SAM.gov Notice 5b88ab4d</div>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /tab-army -->
+
+</div><!-- /container -->
+
+<script>
+// ── Configuration ──
+// When deployed to Cloudflare Pages with _redirects, use relative paths.
+// For local dev against wrangler dev, point to localhost:8787.
+const API = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1'
+  ? 'http://localhost:8787' : 'https://lcnc-dashboard-api.jameshowardcrandall.workers.dev';
+
+const C=['#3b82f6','#10b981','#8b5cf6','#f59e0b','#ef4444','#06b6d4','#ec4899','#84cc16','#f97316','#6366f1','#14b8a6','#a855f7'];
+const co={indexAxis:'y',responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>' $'+(ctx.raw/1e6).toFixed(2)+'M'}}},scales:{x:{grid:{color:'#1e2535'},ticks:{color:'#64748b',callback:v=>'$'+(v/1e6).toFixed(1)+'M'}},y:{grid:{display:false},ticks:{color:'#94a3b8',font:{size:10}}}}};
+const cc={indexAxis:'y',responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>' '+ctx.raw+' opps'}}},scales:{x:{grid:{color:'#1e2535'},ticks:{color:'#64748b',stepSize:1}},y:{grid:{display:false},ticks:{color:'#94a3b8',font:{size:10}}}}};
+
+let chartInstances = {};
+let awardPage = 1;
+const AWARD_LIMIT = 60;
+
+// ── Helpers ──
+function esc(s) { if (!s) return ''; const d = document.createElement('div'); d.textContent = s; return d.innerHTML; }
+function truncate(s, n) { if (!s) return ''; return s.length > n ? s.substring(0, n) + '...' : s; }
+function fmtAmount(n) {
+  if (Math.abs(n) >= 1e9) return '$' + (n/1e9).toFixed(1) + 'B';
+  if (Math.abs(n) >= 1e6) return '$' + (n/1e6).toFixed(1) + 'M';
+  if (Math.abs(n) >= 1e3) return '$' + (n/1e3).toFixed(0) + 'K';
+  return '$' + n.toFixed(0);
+}
+function tagClass(platform) {
+  return 'tag-' + platform.toLowerCase().replace(/[()]/g,'').replace(/\s+/g,'-');
+}
+function deadlineBadge(deadline) {
+  if (!deadline) return '<span class="badge badge-gray">Open</span>';
+  const now = new Date(); const dl = new Date(deadline + 'T23:59:59');
+  if (dl < now) return '<span class="badge badge-gray">Closed</span>';
+  const days = Math.ceil((dl - now) / 86400000);
+  if (days <= 14) return '<span class="badge badge-red">' + deadline + ' (' + days + 'd)</span>';
+  return '<span class="badge badge-green">' + deadline + ' (' + days + 'd)</span>';
+}
+
+// ── Chart creation ──
+function makeChart(id, labels, data, opts) {
+  if (chartInstances[id]) chartInstances[id].destroy();
+  chartInstances[id] = new Chart(document.getElementById(id), {
+    type: 'bar',
+    data: { labels, datasets: [{ data, backgroundColor: C, borderRadius: 4 }] },
+    options: opts
+  });
+}
+
+// ── Load contracts ──
+async function loadContracts(page) {
+  awardPage = page || 1;
+  try {
+    const exLic = document.getElementById('excludeLicensing').checked ? '&exclude_licensing=1' : '';
+    const resp = await fetch(API + '/api/contracts?page=' + awardPage + '&limit=' + AWARD_LIMIT + exLic);
+    const d = await resp.json();
+
+    // KPIs
+    document.getElementById('kpi-total-contracts').textContent = d.kpis.total_contracts;
+    document.getElementById('kpi-total-obligated').textContent = fmtAmount(d.kpis.total_obligated);
+    if (d.kpis.top_agency) {
+      document.getElementById('kpi-top-agency').textContent = d.kpis.top_agency.name;
+      document.getElementById('kpi-top-agency-sub').textContent = fmtAmount(d.kpis.top_agency.amount) + ' obligated';
+    }
+    if (d.kpis.top_contractor) {
+      document.getElementById('kpi-top-contractor').textContent = d.kpis.top_contractor.name;
+      document.getElementById('kpi-top-contractor-sub').textContent = fmtAmount(d.kpis.top_contractor.amount) + ' won';
+    }
+
+    // Tab badge
+    document.getElementById('awardsBadge').textContent = d.kpis.total_contracts;
+
+    // Charts
+    if (d.charts) {
+      makeChart('platformChart', d.charts.platform_spend.map(r=>r.label), d.charts.platform_spend.map(r=>r.value), co);
+      makeChart('agencyChart', d.charts.agency_spend.map(r=>r.label), d.charts.agency_spend.map(r=>r.value), co);
+      makeChart('vendorChart', d.charts.vendor_spend.map(r=>r.label), d.charts.vendor_spend.map(r=>r.value), Object.assign({}, co));
+    }
+
+    // Table
+    const tbody = document.getElementById('awardBody');
+    if (!d.data || d.data.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="7" class="loading-msg">No contracts found</td></tr>';
+    } else {
+      tbody.innerHTML = d.data.map(r => '<tr>' +
+        '<td><a href="' + esc(r.usaspending_url) + '" target="_blank" class="award-link">' + esc(r.award_id) + '</a></td>' +
+        '<td class="vendor-cell">' + esc(r.contractor) + '</td>' +
+        '<td class="amount-cell">' + esc(r.amount_display) + '</td>' +
+        '<td><span class="tag ' + tagClass(r.platform) + '">' + esc(r.platform) + '</span></td>' +
+        '<td class="agency-cell">' + esc(r.agency) + '</td>' +
+        '<td>' + esc(r.award_date) + '</td>' +
+        '<td class="desc-cell" title="' + esc(r.description) + '">' + esc(truncate(r.description, 80)) + '</td>' +
+        '</tr>').join('');
+    }
+
+    document.getElementById('awardTableCount').textContent = '(' + d.data.length + ' of ' + d.total + ')';
+    document.getElementById('awardCount').textContent = d.data.length + ' records shown';
+
+    // Date range — fiscal year
+    const now = new Date();
+    const fyYear = now.getMonth() >= 9 ? now.getFullYear() : now.getFullYear() - 1;
+    document.getElementById('dateRange').textContent = 'FY' + (fyYear + 1) + ' (Oct 1, ' + fyYear + ' – present)';
+
+    // Pagination
+    const totalPages = Math.ceil(d.total / AWARD_LIMIT);
+    const pag = document.getElementById('awardPagination');
+    if (totalPages > 1) {
+      pag.innerHTML = '<button ' + (awardPage<=1?'disabled':'') + ' onclick="loadContracts(' + (awardPage-1) + ')">Prev</button>' +
+        '<span>Page ' + awardPage + ' of ' + totalPages + '</span>' +
+        '<button ' + (awardPage>=totalPages?'disabled':'') + ' onclick="loadContracts(' + (awardPage+1) + ')">Next</button>';
+    } else {
+      pag.innerHTML = '';
+    }
+  } catch (e) {
+    console.error('Failed to load contracts:', e);
+    document.getElementById('awardBody').innerHTML = '<tr><td colspan="7" class="loading-msg">Failed to load data. Is the API running?</td></tr>';
+  }
+}
+
+// ── Load solicitations ──
+async function loadSolicitations() {
+  try {
+    const resp = await fetch(API + '/api/solicitations?limit=250');
+    const d = await resp.json();
+
+    // KPIs
+    document.getElementById('kpi-sol-open').textContent = d.kpis.open_solicitations;
+    document.getElementById('kpi-sol-due').textContent = d.kpis.due_within_14_days;
+    document.getElementById('kpi-sol-agencies').textContent = d.kpis.agencies_buying;
+    document.getElementById('kpi-sol-titles').textContent = d.kpis.title_matches;
+    document.getElementById('solsBadge').textContent = d.kpis.open_solicitations;
+
+    // Charts
+    if (d.charts) {
+      makeChart('solPlatChart', d.charts.platform_counts.map(r=>r.label), d.charts.platform_counts.map(r=>r.value), cc);
+      makeChart('solAgencyChart', d.charts.agency_counts.map(r=>r.label), d.charts.agency_counts.map(r=>r.value), cc);
+    }
+
+    // Table
+    window._solData = d.data || [];
+    const tbody = document.getElementById('solBody');
+    if (!d.data || d.data.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="11" class="loading-msg">No solicitations found</td></tr>';
+    } else {
+      const now = new Date();
+      const sevenDaysAgo = new Date(now - 7 * 86400000);
+      tbody.innerHTML = d.data.map((r, i) => {
+        const titlePrefix = r.title_match ? '* ' : '';
+        const isNew = r.posted_date && new Date(r.posted_date) >= sevenDaysAgo;
+        const newBadge = isNew ? '<span class="new-badge">NEW</span>' : '';
+        const setAside = r.set_aside ? esc(r.set_aside) : '';
+        const location = [r.pop_city, r.pop_state].filter(Boolean).join(', ');
+        return '<tr class="sol-row" data-idx="' + i + '" onclick="toggleSolDetail(' + i + ')" style="cursor:pointer;">' +
+          '<td><button class="expand-btn" id="expand-' + i + '">&#9654;</button></td>' +
+          '<td style="font-family:monospace;font-size:0.72rem;color:#60a5fa;white-space:nowrap;">' + esc(r.sol_number) + '</td>' +
+          '<td style="max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="' + esc(r.title) + '">' + titlePrefix + esc(r.title) + newBadge + '</td>' +
+          '<td><span class="tag ' + tagClass(r.platform) + '">' + esc(r.platform) + '</span></td>' +
+          '<td style="font-size:0.72rem;color:#64748b;">' + esc(r.notice_type) + '</td>' +
+          '<td style="color:#94a3b8;font-size:0.78rem;max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="' + esc(r.agency) + '">' + esc(r.agency) + '</td>' +
+          '<td class="set-aside-cell" title="' + esc(setAside) + '">' + esc(setAside) + '</td>' +
+          '<td style="color:#64748b;font-size:0.78rem;white-space:nowrap;">' + esc(r.posted_date) + '</td>' +
+          '<td>' + deadlineBadge(r.response_deadline) + '</td>' +
+          '<td><a href="' + esc(r.sam_url) + '" target="_blank" style="color:#60a5fa;font-size:0.78rem;text-decoration:none;" onclick="event.stopPropagation();">View</a></td>' +
+          '<td><button class="fetch-docs-btn" onclick="event.stopPropagation(); fetchDocs(\'' + esc(r.id) + '\', ' + i + ')">Docs</button></td>' +
+          '</tr>' +
+          '<tr class="detail-row collapsed" id="detail-' + i + '"><td colspan="11"><div class="detail-content">' +
+            '<div class="detail-meta">' +
+              (r.naics_code ? '<div class="detail-meta-item"><strong>NAICS:</strong> ' + esc(r.naics_code) + '</div>' : '') +
+              (setAside ? '<div class="detail-meta-item"><strong>Set-Aside:</strong> ' + esc(setAside) + '</div>' : '') +
+              (location ? '<div class="detail-meta-item"><strong>Location:</strong> ' + esc(location) + '</div>' : '') +
+              (r.sub_agency ? '<div class="detail-meta-item"><strong>Sub-Agency:</strong> ' + esc(r.sub_agency) + '</div>' : '') +
+              '<div class="detail-meta-item"><strong>Keywords:</strong> ' + esc(r.keyword_matched) + '</div>' +
+            '</div>' +
+            '<div class="detail-grid">' +
+              '<div class="detail-section"><h4>Description</h4><div class="detail-desc">' + esc(r.description || 'No description available') + '</div></div>' +
+              '<div class="detail-section"><h4>Documents</h4><div id="docs-' + i + '"><span style="font-size:0.78rem;color:#475569;">Click "Docs" button to fetch attachments from SAM.gov</span></div></div>' +
+            '</div>' +
+          '</div></td></tr>';
+      }).join('');
+    }
+
+    document.getElementById('solTableCount').textContent = '(' + d.total + ' total)';
+    document.getElementById('solCount').textContent = d.total + ' solicitations';
+  } catch (e) {
+    console.error('Failed to load solicitations:', e);
+    document.getElementById('solBody').innerHTML = '<tr><td colspan="8" class="loading-msg">Failed to load data. Is the API running?</td></tr>';
+  }
+}
+
+// ── Load vendor analysis ──
+async function loadVendorAnalysis() {
+  try {
+    const resp = await fetch(API + '/api/vendors');
+    const d = await resp.json();
+    const container = document.getElementById('vendorAnalysis');
+
+    let html = '<div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;">';
+
+    // Left side: Top vendors table
+    html += '<div><h4 style="font-size:0.8rem;color:#94a3b8;margin-bottom:10px;text-transform:uppercase;letter-spacing:0.06em;">Top Vendors by LCNC Spend</h4>';
+    html += '<table style="width:100%;font-size:0.78rem;"><thead><tr>' +
+      '<th style="text-align:left;padding:6px 8px;color:#64748b;font-size:0.7rem;">Vendor</th>' +
+      '<th style="text-align:right;padding:6px 8px;color:#64748b;font-size:0.7rem;">Total</th>' +
+      '<th style="text-align:center;padding:6px 8px;color:#64748b;font-size:0.7rem;">Wins</th>' +
+      '<th style="text-align:left;padding:6px 8px;color:#64748b;font-size:0.7rem;">Platforms</th>' +
+      '</tr></thead><tbody>';
+    for (const v of d.top_vendors.slice(0, 12)) {
+      const platforms = (v.platforms || '').split(',').map(p =>
+        '<span class="tag ' + tagClass(p.trim()) + '" style="font-size:0.6rem;padding:1px 5px;margin:1px;">' + esc(p.trim()) + '</span>'
+      ).join('');
+      html += '<tr style="border-bottom:1px solid #1e2535;">' +
+        '<td style="padding:6px 8px;color:#e2e8f0;max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="' + esc(v.contractor) + '">' + esc(v.contractor) + '</td>' +
+        '<td style="padding:6px 8px;text-align:right;color:#34d399;font-weight:600;">' + fmtAmount(v.total_amount) + '</td>' +
+        '<td style="padding:6px 8px;text-align:center;color:#94a3b8;">' + v.total_wins + '</td>' +
+        '<td style="padding:6px 8px;">' + platforms + '</td>' +
+        '</tr>';
+    }
+    html += '</tbody></table></div>';
+
+    // Right side: Platform breakdown — who dominates each platform
+    html += '<div><h4 style="font-size:0.8rem;color:#94a3b8;margin-bottom:10px;text-transform:uppercase;letter-spacing:0.06em;">Market Leaders by Platform</h4>';
+    const platforms = Object.keys(d.by_platform).sort((a, b) => {
+      const sumA = d.by_platform[a].reduce((s, v) => s + v.amount, 0);
+      const sumB = d.by_platform[b].reduce((s, v) => s + v.amount, 0);
+      return sumB - sumA;
+    });
+    for (const plat of platforms) {
+      const vendors = d.by_platform[plat];
+      const total = vendors.reduce((s, v) => s + v.amount, 0);
+      html += '<div style="margin-bottom:12px;">';
+      html += '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">' +
+        '<span class="tag ' + tagClass(plat) + '">' + esc(plat) + '</span>' +
+        '<span style="font-size:0.72rem;color:#64748b;">' + fmtAmount(total) + ' total</span></div>';
+      // Show top 3 vendors with bar chart
+      for (const v of vendors.slice(0, 3)) {
+        const pct = total > 0 ? (v.amount / total * 100) : 0;
+        html += '<div style="display:flex;align-items:center;gap:8px;margin-bottom:2px;">' +
+          '<div style="flex:1;height:16px;background:#0f1117;border-radius:3px;overflow:hidden;position:relative;">' +
+            '<div style="height:100%;width:' + pct.toFixed(1) + '%;background:linear-gradient(90deg,#1e3a5f,#3b82f6);border-radius:3px;"></div>' +
+            '<span style="position:absolute;left:6px;top:1px;font-size:0.65rem;color:#e2e8f0;white-space:nowrap;">' + esc(v.vendor).substring(0, 25) + '</span>' +
+          '</div>' +
+          '<span style="font-size:0.7rem;color:#94a3b8;min-width:55px;text-align:right;">' + fmtAmount(v.amount) + '</span>' +
+          '</div>';
+      }
+      html += '</div>';
+    }
+    html += '</div></div>';
+
+    container.innerHTML = html;
+  } catch (e) {
+    document.getElementById('vendorAnalysis').innerHTML = '<span style="color:#ef4444;">Failed to load vendor analysis</span>';
+  }
+}
+
+// ── Load metadata ──
+async function loadMeta() {
+  try {
+    const resp = await fetch(API + '/api/meta');
+    const d = await resp.json();
+    if (d.generated_at) {
+      const dt = new Date(d.generated_at);
+      document.getElementById('lastUpdated').textContent = 'Last refresh: ' + dt.toLocaleString();
+    }
+  } catch (e) { /* ignore meta failures */ }
+}
+
+// ── Tab switching ──
+function switchTab(name, btn) {
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+  // Only reset top-level tab buttons (not analytics sub-nav)
+  document.querySelectorAll('.tabs > .tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('tab-' + name).classList.add('active');
+  btn.classList.add('active');
+  if (name === 'analytics' && !analyticsLoaded) { analyticsLoaded = true; loadAllAnalytics(); }
+}
+
+// ── Client-side filtering ──
+function filterTable(inputId, bodyId, countId) {
+  const q = document.getElementById(inputId).value.toLowerCase();
+  const rows = document.querySelectorAll('#' + bodyId + ' tr');
+  let n = 0;
+  rows.forEach(r => { const show = !q || r.textContent.toLowerCase().includes(q); r.classList.toggle('hidden', !show); if (show) n++; });
+  document.getElementById(countId).textContent = n + ' records shown';
+}
+function filterAwards() { filterTable('awardSearch', 'awardBody', 'awardCount'); }
+function filterSols() { filterTable('solSearch', 'solBody', 'solCount'); }
+
+// ── Client-side sorting ──
+let sd = {};
+function sortTable(bodyId, col) {
+  const tbody = document.getElementById(bodyId);
+  const rows = Array.from(tbody.querySelectorAll('tr'));
+  const key = bodyId + col;
+  sd[key] = !sd[key];
+  rows.sort((a, b) => {
+    const av = a.cells[col].textContent.trim(), bv = b.cells[col].textContent.trim();
+    const an = parseFloat(av.replace(/[$MKBd,]/g, '')), bn = parseFloat(bv.replace(/[$MKBd,]/g, ''));
+    if (!isNaN(an) && !isNaN(bn)) return sd[key] ? an - bn : bn - an;
+    return sd[key] ? av.localeCompare(bv) : bv.localeCompare(av);
+  });
+  rows.forEach(r => tbody.appendChild(r));
+}
+
+// ── Expandable solicitation detail rows ──
+function toggleSolDetail(idx) {
+  const detail = document.getElementById('detail-' + idx);
+  const btn = document.getElementById('expand-' + idx);
+  if (detail.classList.contains('collapsed')) {
+    detail.classList.remove('collapsed');
+    btn.classList.add('open');
+  } else {
+    detail.classList.add('collapsed');
+    btn.classList.remove('open');
+  }
+}
+
+// ── Fetch and display docs for a solicitation ──
+async function fetchDocs(solId, idx) {
+  const container = document.getElementById('docs-' + idx);
+  container.innerHTML = '<span style="font-size:0.78rem;color:#fbbf24;">Fetching docs from SAM.gov...</span>';
+  // Expand the detail row
+  const detail = document.getElementById('detail-' + idx);
+  detail.classList.remove('collapsed');
+  document.getElementById('expand-' + idx).classList.add('open');
+
+  try {
+    // First check if docs already exist
+    const checkResp = await fetch(API + '/api/docs/' + solId);
+    let docs = [];
+    if (checkResp.ok) {
+      const checkData = await checkResp.json();
+      docs = checkData.docs || [];
+    }
+
+    // If no docs, trigger ingestion
+    if (docs.length === 0) {
+      const ingestResp = await fetch(API + '/api/docs/ingest?sol_id=' + solId, { method: 'POST' });
+      if (ingestResp.ok) {
+        const ingestData = await ingestResp.json();
+        docs = ingestData.docs || [];
+        if (ingestData.downloaded === 0 && docs.length === 0) {
+          container.innerHTML = '<span style="font-size:0.78rem;color:#64748b;">No attachments found for this opportunity on SAM.gov</span>';
+          return;
+        }
+      } else {
+        const errData = await ingestResp.json().catch(() => ({}));
+        container.innerHTML = '<span style="font-size:0.78rem;color:#ef4444;">Failed to fetch docs: ' + esc(errData.error || 'Unknown error') + '</span>';
+        return;
+      }
+      // Re-fetch docs after ingestion
+      const recheck = await fetch(API + '/api/docs/' + solId);
+      if (recheck.ok) {
+        const recheckData = await recheck.json();
+        docs = recheckData.docs || [];
+      }
+    }
+
+    if (docs.length === 0) {
+      container.innerHTML = '<span style="font-size:0.78rem;color:#64748b;">No documents available</span>';
+      return;
+    }
+
+    container.innerHTML = '<ul class="doc-list">' + docs.map(doc => {
+      const size = doc.file_size ? ' (' + (doc.file_size / 1024).toFixed(0) + ' KB)' : '';
+      return '<li>' +
+        '<a href="' + esc(doc.sam_url || '#') + '" target="_blank">' + esc(doc.filename) + '</a>' + size +
+        (doc.summary ? '<div class="doc-summary">' + esc(doc.summary) + '</div>' : '') +
+        '</li>';
+    }).join('') + '</ul>';
+  } catch (e) {
+    container.innerHTML = '<span style="font-size:0.78rem;color:#ef4444;">Error: ' + esc(e.message) + '</span>';
+  }
+}
+
+// ── Analytics sub-navigation ──
+let analyticsLoaded = false;
+function showAnalyticsSection(name, btn) {
+  document.querySelectorAll('.analytics-section').forEach(s => s.classList.add('hidden'));
+  document.getElementById('sec-' + name).classList.remove('hidden');
+  btn.parentElement.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  if (!analyticsLoaded) { analyticsLoaded = true; loadAllAnalytics(); }
+}
+
+async function loadAllAnalytics() {
+  loadCompetitiveMatrix();
+  loadVelocity();
+  loadIncumbents();
+  loadSetAside();
+  loadGeo();
+  loadNaics();
+  loadAgencyProfiles();
+}
+
+// ── Competitive Matrix ──
+async function loadCompetitiveMatrix() {
+  try {
+    const resp = await fetch(API + '/api/competitive-matrix');
+    const d = await resp.json();
+    // Main table
+    let html = '<table style="width:100%;"><thead><tr><th style="text-align:left;padding:6px;">Platform</th><th style="text-align:right;padding:6px;">Spend</th><th style="text-align:center;padding:6px;">Wins</th><th style="text-align:right;padding:6px;">Avg Deal</th><th style="text-align:center;padding:6px;">Agencies</th><th style="text-align:center;padding:6px;">Vendors</th><th style="text-align:right;padding:6px;">Share</th></tr></thead><tbody>';
+    const totalSpend = d.platforms.reduce((s, r) => s + r.total_spend, 0);
+    for (const p of d.platforms) {
+      const share = totalSpend > 0 ? (p.total_spend / totalSpend * 100).toFixed(1) : '0';
+      html += '<tr style="border-bottom:1px solid #1e2535;">' +
+        '<td style="padding:6px;"><span class="tag ' + tagClass(p.platform) + '">' + esc(p.platform) + '</span></td>' +
+        '<td style="padding:6px;text-align:right;color:#34d399;font-weight:600;">' + fmtAmount(p.total_spend) + '</td>' +
+        '<td style="padding:6px;text-align:center;color:#94a3b8;">' + p.wins + '</td>' +
+        '<td style="padding:6px;text-align:right;color:#94a3b8;">' + fmtAmount(p.avg_deal) + '</td>' +
+        '<td style="padding:6px;text-align:center;color:#94a3b8;">' + p.agency_count + '</td>' +
+        '<td style="padding:6px;text-align:center;color:#94a3b8;">' + p.vendor_count + '</td>' +
+        '<td style="padding:6px;text-align:right;color:#60a5fa;">' + share + '%</td></tr>';
+    }
+    html += '</tbody></table>';
+    document.getElementById('matrixTable').innerHTML = html;
+
+    // Multi-platform agencies
+    let oHtml = '';
+    const mpEntries = Object.entries(d.multi_platform_agencies).sort((a, b) => b[1].length - a[1].length);
+    for (const [agency, platforms] of mpEntries.slice(0, 15)) {
+      oHtml += '<div style="margin-bottom:8px;"><div style="color:#e2e8f0;font-size:0.78rem;margin-bottom:4px;max-width:280px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="' + esc(agency) + '">' + esc(agency) + '</div><div style="display:flex;gap:4px;flex-wrap:wrap;">';
+      for (const p of platforms) oHtml += '<span class="tag ' + tagClass(p) + '" style="font-size:0.6rem;padding:1px 5px;">' + esc(p) + '</span>';
+      oHtml += '</div></div>';
+    }
+    document.getElementById('overlapContent').innerHTML = oHtml || '<span style="color:#475569;">No multi-platform agencies</span>';
+
+    // Top vendors per platform
+    let vHtml = '';
+    for (const p of d.platforms.slice(0, 8)) {
+      vHtml += '<div style="margin-bottom:10px;"><span class="tag ' + tagClass(p.platform) + '">' + esc(p.platform) + '</span>';
+      for (const v of (p.top_vendors || []).slice(0, 3)) {
+        vHtml += '<div style="display:flex;justify-content:space-between;padding:2px 0;margin-left:8px;"><span style="color:#94a3b8;font-size:0.72rem;">' + esc(v.vendor).substring(0, 30) + '</span><span style="color:#34d399;font-size:0.72rem;">' + fmtAmount(v.amount) + '</span></div>';
+      }
+      vHtml += '</div>';
+    }
+    document.getElementById('matrixVendors').innerHTML = vHtml;
+  } catch (e) { console.error('Competitive matrix error:', e); }
+}
+
+// ── Velocity & Momentum ──
+async function loadVelocity() {
+  try {
+    const resp = await fetch(API + '/api/velocity');
+    const d = await resp.json();
+    const vel = d.velocity || [];
+
+    // Momentum chart
+    const sorted = [...vel].sort((a, b) => b.momentum_pct - a.momentum_pct);
+    const top = sorted.slice(0, 10);
+    if (chartInstances['momentumChart']) chartInstances['momentumChart'].destroy();
+    chartInstances['momentumChart'] = new Chart(document.getElementById('momentumChart'), {
+      type: 'bar',
+      data: {
+        labels: top.map(r => r.platform),
+        datasets: [{
+          label: 'Momentum %',
+          data: top.map(r => r.momentum_pct),
+          backgroundColor: top.map(r => r.momentum_pct >= 0 ? '#10b981' : '#ef4444'),
+          borderRadius: 4,
+        }]
+      },
+      options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false }, tooltip: { callbacks: { label: ctx => (ctx.raw >= 0 ? '+' : '') + ctx.raw.toFixed(0) + '% momentum' } } }, scales: { x: { grid: { color: '#1e2535' }, ticks: { color: '#64748b', callback: v => v + '%' } }, y: { grid: { display: false }, ticks: { color: '#94a3b8', font: { size: 10 } } } } }
+    });
+
+    // Velocity table
+    let html = '<table style="width:100%;"><thead><tr><th style="text-align:left;padding:6px;">Platform</th><th style="text-align:right;padding:6px;">Total Spend</th><th style="text-align:center;padding:6px;">Contracts</th><th style="text-align:right;padding:6px;">Per Month</th><th style="text-align:right;padding:6px;">Avg Deal</th><th style="text-align:right;padding:6px;">Last 90d</th><th style="text-align:right;padding:6px;">Prior 90d</th><th style="text-align:right;padding:6px;">Momentum</th></tr></thead><tbody>';
+    for (const v of vel) {
+      const mom = v.momentum_pct;
+      const momColor = mom > 50 ? '#10b981' : mom > 0 ? '#fbbf24' : '#ef4444';
+      const momStr = (mom >= 0 ? '+' : '') + mom.toFixed(0) + '%';
+      html += '<tr style="border-bottom:1px solid #1e2535;">' +
+        '<td style="padding:6px;"><span class="tag ' + tagClass(v.platform) + '">' + esc(v.platform) + '</span></td>' +
+        '<td style="padding:6px;text-align:right;color:#34d399;">' + fmtAmount(v.total_spend) + '</td>' +
+        '<td style="padding:6px;text-align:center;color:#94a3b8;">' + v.total_contracts + '</td>' +
+        '<td style="padding:6px;text-align:right;color:#94a3b8;">' + v.contracts_per_month.toFixed(1) + '</td>' +
+        '<td style="padding:6px;text-align:right;color:#94a3b8;">' + fmtAmount(v.avg_deal) + '</td>' +
+        '<td style="padding:6px;text-align:right;color:#94a3b8;">' + fmtAmount(v.recent_90d.spend) + '</td>' +
+        '<td style="padding:6px;text-align:right;color:#64748b;">' + fmtAmount(v.prior_90d.spend) + '</td>' +
+        '<td style="padding:6px;text-align:right;font-weight:700;color:' + momColor + ';">' + momStr + '</td></tr>';
+    }
+    html += '</tbody></table>';
+    document.getElementById('velocityTable').innerHTML = html;
+  } catch (e) { console.error('Velocity error:', e); }
+}
+
+// ── Incumbent Analysis ──
+async function loadIncumbents() {
+  try {
+    const resp = await fetch(API + '/api/incumbents');
+    const d = await resp.json();
+    document.getElementById('inc-total').textContent = d.summary.total_agencies;
+    document.getElementById('inc-multi').textContent = d.summary.multi_vendor_count;
+    document.getElementById('inc-single').textContent = d.summary.single_vendor_count;
+    document.getElementById('inc-vulnerable').textContent = d.summary.vulnerable_count;
+
+    const entries = Object.entries(d.incumbent_map).sort((a, b) => b[1].total_spend - a[1].total_spend);
+    let html = '<table style="width:100%;"><thead><tr><th style="text-align:left;padding:6px;">Agency</th><th style="text-align:left;padding:6px;">Incumbent</th><th>Platform</th><th style="text-align:center;padding:6px;">Wins</th><th style="text-align:right;padding:6px;">Spend</th><th style="text-align:center;padding:6px;">Vendors</th><th style="text-align:center;padding:6px;">Status</th></tr></thead><tbody>';
+    for (const [agency, inc] of entries) {
+      const status = inc.vulnerable
+        ? '<span style="color:#ef4444;font-weight:600;">Vulnerable</span>'
+        : '<span style="color:#10b981;">Entrenched</span>';
+      html += '<tr style="border-bottom:1px solid #1e2535;">' +
+        '<td style="padding:6px;color:#94a3b8;max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="' + esc(agency) + '">' + esc(agency) + '</td>' +
+        '<td style="padding:6px;color:#e2e8f0;max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="' + esc(inc.incumbent) + '">' + esc(inc.incumbent) + '</td>' +
+        '<td style="padding:6px;"><span class="tag ' + tagClass(inc.platform) + '" style="font-size:0.65rem;">' + esc(inc.platform) + '</span></td>' +
+        '<td style="padding:6px;text-align:center;color:#94a3b8;">' + inc.wins + '</td>' +
+        '<td style="padding:6px;text-align:right;color:#34d399;">' + fmtAmount(inc.total_spend) + '</td>' +
+        '<td style="padding:6px;text-align:center;color:#64748b;">' + inc.vendor_count + '</td>' +
+        '<td style="padding:6px;text-align:center;">' + status + '</td></tr>';
+    }
+    html += '</tbody></table>';
+    document.getElementById('incumbentTable').innerHTML = html;
+  } catch (e) { console.error('Incumbents error:', e); }
+}
+
+// ── Set-Aside Analysis ──
+async function loadSetAside() {
+  try {
+    const resp = await fetch(API + '/api/set-aside');
+    const d = await resp.json();
+    const types = d.set_aside_types || [];
+
+    // Chart
+    if (chartInstances['setAsideChart']) chartInstances['setAsideChart'].destroy();
+    chartInstances['setAsideChart'] = new Chart(document.getElementById('setAsideChart'), {
+      type: 'bar',
+      data: { labels: types.map(r => r.set_aside), datasets: [{ data: types.map(r => r.count), backgroundColor: C, borderRadius: 4 }] },
+      options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { grid: { color: '#1e2535' }, ticks: { color: '#64748b' } }, y: { grid: { display: false }, ticks: { color: '#94a3b8', font: { size: 9 } } } } }
+    });
+
+    // Breakdown
+    let bHtml = '';
+    for (const t of types) {
+      bHtml += '<div style="margin-bottom:10px;"><div style="color:#e2e8f0;font-weight:600;font-size:0.78rem;margin-bottom:4px;">' + esc(t.set_aside) + ' <span style="color:#64748b;font-weight:400;">(' + t.count + ' opps, ' + t.agencies + ' agencies)</span></div>';
+      bHtml += '<div style="display:flex;gap:4px;flex-wrap:wrap;">';
+      for (const p of (t.platform_breakdown || []).slice(0, 5)) bHtml += '<span class="tag ' + tagClass(p.platform) + '" style="font-size:0.6rem;padding:1px 5px;">' + esc(p.platform) + ' (' + p.count + ')</span>';
+      bHtml += '</div></div>';
+    }
+    document.getElementById('setAsideBreakdown').innerHTML = bHtml || 'No set-aside data';
+
+    // Small biz table
+    const sbs = d.small_business_opportunities || [];
+    const sbBody = document.getElementById('sbBody');
+    if (sbs.length === 0) { sbBody.innerHTML = '<tr><td colspan="7" class="loading-msg">No active small business opportunities</td></tr>'; return; }
+    sbBody.innerHTML = sbs.map(r =>
+      '<tr><td style="font-family:monospace;font-size:0.72rem;color:#60a5fa;">' + esc(r.sol_number) + '</td>' +
+      '<td style="max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="' + esc(r.title) + '">' + esc(r.title) + '</td>' +
+      '<td><span class="tag ' + tagClass(r.platform) + '" style="font-size:0.65rem;">' + esc(r.platform) + '</span></td>' +
+      '<td class="set-aside-cell">' + esc(r.set_aside) + '</td>' +
+      '<td class="agency-cell">' + esc(r.agency) + '</td>' +
+      '<td>' + deadlineBadge(r.response_deadline) + '</td>' +
+      '<td><a href="' + esc(r.sam_url) + '" target="_blank" style="color:#60a5fa;font-size:0.78rem;text-decoration:none;">View</a></td></tr>'
+    ).join('');
+  } catch (e) { console.error('Set-aside error:', e); }
+}
+
+// ── Geographic Analysis ──
+async function loadGeo() {
+  try {
+    const resp = await fetch(API + '/api/geo');
+    const d = await resp.json();
+    const states = d.states || [];
+    const cities = d.top_cities || [];
+
+    // State chart
+    if (chartInstances['geoStateChart']) chartInstances['geoStateChart'].destroy();
+    chartInstances['geoStateChart'] = new Chart(document.getElementById('geoStateChart'), {
+      type: 'bar',
+      data: { labels: states.slice(0, 20).map(r => r.pop_state), datasets: [{ data: states.slice(0, 20).map(r => r.count), backgroundColor: C, borderRadius: 4 }] },
+      options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false }, tooltip: { callbacks: { label: ctx => ctx.raw + ' solicitations' } } }, scales: { x: { grid: { color: '#1e2535' }, ticks: { color: '#64748b' } }, y: { grid: { display: false }, ticks: { color: '#94a3b8', font: { size: 10 } } } } }
+    });
+
+    // City chart
+    if (chartInstances['geoCityChart']) chartInstances['geoCityChart'].destroy();
+    chartInstances['geoCityChart'] = new Chart(document.getElementById('geoCityChart'), {
+      type: 'bar',
+      data: { labels: cities.slice(0, 15).map(r => r.pop_city + ', ' + r.pop_state), datasets: [{ data: cities.slice(0, 15).map(r => r.count), backgroundColor: C, borderRadius: 4 }] },
+      options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false }, tooltip: { callbacks: { label: ctx => ctx.raw + ' solicitations' } } }, scales: { x: { grid: { color: '#1e2535' }, ticks: { color: '#64748b' } }, y: { grid: { display: false }, ticks: { color: '#94a3b8', font: { size: 9 } } } } }
+    });
+
+    // State detail
+    let sHtml = '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px;">';
+    for (const s of states.slice(0, 16)) {
+      sHtml += '<div style="background:#0f1117;border:1px solid #1e2535;border-radius:8px;padding:10px;">';
+      sHtml += '<div style="display:flex;justify-content:space-between;margin-bottom:6px;"><span style="color:#e2e8f0;font-weight:700;font-size:0.9rem;">' + esc(s.pop_state) + '</span><span style="color:#64748b;font-size:0.72rem;">' + s.count + ' opps</span></div>';
+      for (const p of (s.platform_breakdown || []).slice(0, 4)) sHtml += '<div style="display:flex;justify-content:space-between;padding:1px 0;"><span class="tag ' + tagClass(p.platform) + '" style="font-size:0.6rem;padding:1px 4px;">' + esc(p.platform) + '</span><span style="color:#64748b;font-size:0.65rem;">' + p.count + '</span></div>';
+      sHtml += '</div>';
+    }
+    sHtml += '</div>';
+    document.getElementById('geoStateDetail').innerHTML = sHtml || 'No geographic data';
+  } catch (e) { console.error('Geo error:', e); }
+}
+
+// ── NAICS Analysis ──
+async function loadNaics() {
+  try {
+    const resp = await fetch(API + '/api/naics');
+    const d = await resp.json();
+    const codes = d.naics_codes || [];
+
+    // Chart
+    if (chartInstances['naicsChart']) chartInstances['naicsChart'].destroy();
+    chartInstances['naicsChart'] = new Chart(document.getElementById('naicsChart'), {
+      type: 'bar',
+      data: { labels: codes.slice(0, 12).map(r => r.naics_code + (r.description ? ' — ' + r.description.substring(0, 30) : '')), datasets: [{ data: codes.slice(0, 12).map(r => r.count), backgroundColor: C, borderRadius: 4 }] },
+      options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { grid: { color: '#1e2535' }, ticks: { color: '#64748b' } }, y: { grid: { display: false }, ticks: { color: '#94a3b8', font: { size: 9 } } } } }
+    });
+
+    // Table
+    let html = '<table style="width:100%;"><thead><tr><th style="text-align:left;padding:6px;">NAICS</th><th style="text-align:left;padding:6px;">Description</th><th style="text-align:center;padding:6px;">Opps</th><th style="text-align:center;padding:6px;">Agencies</th><th style="text-align:left;padding:6px;">Platforms</th></tr></thead><tbody>';
+    for (const c of codes) {
+      html += '<tr style="border-bottom:1px solid #1e2535;">' +
+        '<td style="padding:6px;font-family:monospace;color:#60a5fa;">' + esc(c.naics_code) + '</td>' +
+        '<td style="padding:6px;color:#94a3b8;max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + esc(c.description || 'Unknown') + '</td>' +
+        '<td style="padding:6px;text-align:center;color:#e2e8f0;font-weight:600;">' + c.count + '</td>' +
+        '<td style="padding:6px;text-align:center;color:#64748b;">' + c.agencies + '</td>' +
+        '<td style="padding:6px;"><div style="display:flex;gap:3px;flex-wrap:wrap;">' + (c.platform_breakdown || []).slice(0, 4).map(p => '<span class="tag ' + tagClass(p.platform) + '" style="font-size:0.6rem;padding:1px 4px;">' + esc(p.platform) + '</span>').join('') + '</div></td></tr>';
+    }
+    html += '</tbody></table>';
+    document.getElementById('naicsTable').innerHTML = html;
+  } catch (e) { console.error('NAICS error:', e); }
+}
+
+// ── Agency Profiles ──
+async function loadAgencyProfiles() {
+  try {
+    const resp = await fetch(API + '/api/agency');
+    const d = await resp.json();
+    const agencies = d.agencies || [];
+
+    // Chart
+    if (chartInstances['agencyProfileChart']) chartInstances['agencyProfileChart'].destroy();
+    chartInstances['agencyProfileChart'] = new Chart(document.getElementById('agencyProfileChart'), {
+      type: 'bar',
+      data: { labels: agencies.slice(0, 15).map(r => r.agency.substring(0, 40)), datasets: [{ data: agencies.slice(0, 15).map(r => r.total_spend), backgroundColor: C, borderRadius: 4 }] },
+      options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false }, tooltip: { callbacks: { label: ctx => ' $' + (ctx.raw / 1e6).toFixed(2) + 'M' } } }, scales: { x: { grid: { color: '#1e2535' }, ticks: { color: '#64748b', callback: v => '$' + (v / 1e6).toFixed(0) + 'M' } }, y: { grid: { display: false }, ticks: { color: '#94a3b8', font: { size: 9 } } } } }
+    });
+
+    // Table
+    let html = '<table style="width:100%;"><thead><tr><th style="text-align:left;padding:6px;">Agency</th><th style="text-align:right;padding:6px;">Total Spend</th><th style="text-align:center;padding:6px;">Contracts</th><th style="text-align:center;padding:6px;">Platforms</th><th style="text-align:center;padding:6px;">Vendors</th><th style="padding:6px;">Action</th></tr></thead><tbody>';
+    for (const a of agencies) {
+      html += '<tr style="border-bottom:1px solid #1e2535;">' +
+        '<td style="padding:6px;color:#e2e8f0;max-width:250px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="' + esc(a.agency) + '">' + esc(a.agency) + '</td>' +
+        '<td style="padding:6px;text-align:right;color:#34d399;font-weight:600;">' + fmtAmount(a.total_spend) + '</td>' +
+        '<td style="padding:6px;text-align:center;color:#94a3b8;">' + a.contract_count + '</td>' +
+        '<td style="padding:6px;text-align:center;color:#94a3b8;">' + a.platforms + '</td>' +
+        '<td style="padding:6px;text-align:center;color:#94a3b8;">' + a.vendors + '</td>' +
+        '<td style="padding:6px;"><button class="fetch-docs-btn" onclick="drillAgency(\'' + esc(a.agency).replace(/'/g, "\\'") + '\')">Detail</button></td></tr>';
+    }
+    html += '</tbody></table>';
+    document.getElementById('agencyProfileTable').innerHTML = html;
+  } catch (e) { console.error('Agency profiles error:', e); }
+}
+
+async function drillAgency(name) {
+  const panel = document.getElementById('agencyDrilldown');
+  const content = document.getElementById('agencyDrilldownContent');
+  panel.classList.remove('hidden');
+  document.getElementById('agencyDrilldownTitle').textContent = 'Agency Detail: ' + name;
+  content.innerHTML = '<span style="color:#fbbf24;">Loading agency profile...</span>';
+  try {
+    const resp = await fetch(API + '/api/agency?name=' + encodeURIComponent(name));
+    const d = await resp.json();
+    let html = '<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px;margin-bottom:16px;">';
+    html += '<div style="background:#0f1117;border-radius:8px;padding:12px;"><div style="color:#64748b;font-size:0.7rem;text-transform:uppercase;">Total Spend</div><div style="color:#34d399;font-size:1.4rem;font-weight:700;">' + fmtAmount(d.total_spend) + '</div></div>';
+    html += '<div style="background:#0f1117;border-radius:8px;padding:12px;"><div style="color:#64748b;font-size:0.7rem;text-transform:uppercase;">Contracts</div><div style="color:#60a5fa;font-size:1.4rem;font-weight:700;">' + d.total_contracts + '</div></div>';
+    html += '<div style="background:#0f1117;border-radius:8px;padding:12px;"><div style="color:#64748b;font-size:0.7rem;text-transform:uppercase;">Solicitations</div><div style="color:#a78bfa;font-size:1.4rem;font-weight:700;">' + (d.solicitations || []).length + '</div></div>';
+    html += '</div>';
+
+    // Platforms
+    html += '<div style="margin-bottom:12px;"><strong style="color:#94a3b8;font-size:0.78rem;">Platforms:</strong> ';
+    for (const p of (d.platforms || [])) html += '<span class="tag ' + tagClass(p.platform) + '" style="font-size:0.65rem;margin:2px;">' + esc(p.platform) + ' (' + fmtAmount(p.spend) + ')</span>';
+    html += '</div>';
+
+    // Top vendors
+    html += '<div style="margin-bottom:12px;"><strong style="color:#94a3b8;font-size:0.78rem;">Top Vendors:</strong><div style="display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-top:4px;">';
+    for (const v of (d.vendors || []).slice(0, 8)) html += '<div style="display:flex;justify-content:space-between;padding:2px 8px;background:#0f1117;border-radius:4px;"><span style="color:#e2e8f0;font-size:0.72rem;">' + esc(v.contractor).substring(0, 35) + '</span><span style="color:#34d399;font-size:0.72rem;">' + fmtAmount(v.total) + '</span></div>';
+    html += '</div></div>';
+
+    content.innerHTML = html;
+    panel.scrollIntoView({ behavior: 'smooth' });
+  } catch (e) { content.innerHTML = '<span style="color:#ef4444;">Failed to load: ' + esc(e.message) + '</span>'; }
+}
+
+// ── Trend line colors per platform ──
+const TREND_COLORS = {
+  'Power Platform': '#3b82f6', 'ServiceNow': '#10b981', 'Salesforce': '#06b6d4',
+  'SAP': '#a3e635', 'Appian': '#a78bfa', 'Pega': '#fbbf24', 'Palantir': '#c084fc',
+  'UiPath': '#fb923c', 'Tableau': '#818cf8', 'OutSystems': '#86efac',
+  'Automation Anywhere': '#f472b6', 'Blue Prism': '#38bdf8',
+};
+function trendColor(platform) { return TREND_COLORS[platform] || C[Object.keys(TREND_COLORS).length % C.length]; }
+
+// ── Load trend chart ──
+async function loadTrends() {
+  try {
+    const exLic = document.getElementById('excludeLicensing').checked ? '&exclude_licensing=1' : '';
+    const resp = await fetch(API + '/api/trends?' + exLic);
+    const d = await resp.json();
+    const months = d.contracts.months;
+    if (!months || months.length === 0) return;
+
+    // Get top platforms by total spend
+    const platTotals = Object.entries(d.contracts.by_platform_spend)
+      .map(([p, vals]) => [p, vals.reduce((s, v) => s + v, 0)])
+      .sort((a, b) => b[1] - a[1]);
+    const topPlats = platTotals.slice(0, 8).map(p => p[0]);
+
+    const datasets = topPlats.map(plat => ({
+      label: plat,
+      data: d.contracts.by_platform_spend[plat],
+      borderColor: trendColor(plat),
+      backgroundColor: trendColor(plat) + '20',
+      tension: 0.3,
+      borderWidth: 2,
+      pointRadius: 3,
+      fill: false,
+    }));
+
+    if (chartInstances['trendChart']) chartInstances['trendChart'].destroy();
+    chartInstances['trendChart'] = new Chart(document.getElementById('trendChart'), {
+      type: 'line',
+      data: { labels: months, datasets },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: {
+          legend: { display: true, position: 'top', labels: { color: '#94a3b8', font: { size: 10 }, boxWidth: 12, padding: 10 } },
+          tooltip: { callbacks: { label: ctx => ' ' + ctx.dataset.label + ': $' + (ctx.raw / 1e6).toFixed(2) + 'M' } }
+        },
+        scales: {
+          x: { grid: { color: '#1e2535' }, ticks: { color: '#64748b', font: { size: 10 } } },
+          y: { grid: { color: '#1e2535' }, ticks: { color: '#64748b', callback: v => '$' + (v / 1e6).toFixed(1) + 'M' } }
+        }
+      }
+    });
+  } catch (e) { console.error('Failed to load trends:', e); }
+}
+
+// ── Load Power Platform view ──
+async function loadPowerPlatform() {
+  try {
+    const resp = await fetch(API + '/api/power-platform');
+    const d = await resp.json();
+
+    // Find PP in comparison
+    const pp = d.platform_comparison.find(r => r.platform === 'Power Platform') || { total_spend: 0, wins: 0, market_share_pct: 0 };
+    const topComp = d.platform_comparison.find(r => r.platform !== 'Power Platform') || { platform: '--', total_spend: 0 };
+
+    // KPIs
+    document.getElementById('pp-kpi-spend').textContent = fmtAmount(pp.total_spend);
+    document.getElementById('pp-kpi-share').textContent = pp.market_share_pct.toFixed(1) + '% of $' + fmtAmount(d.total_market) + ' LCNC market';
+    document.getElementById('pp-kpi-wins').textContent = pp.wins;
+    document.getElementById('pp-kpi-sols').textContent = d.pp_solicitations.length;
+    document.getElementById('pp-kpi-competitor').textContent = topComp.platform;
+    document.getElementById('pp-kpi-competitor-sub').textContent = fmtAmount(topComp.total_spend) + ' (' + (d.platform_comparison.indexOf(topComp) + 1) + ' in market)';
+
+    // Trend chart: PP vs competitors
+    const trendMonths = d.trend.months;
+    const trendDatasets = Object.entries(d.trend.data).map(([plat, vals]) => ({
+      label: plat,
+      data: vals,
+      borderColor: trendColor(plat),
+      backgroundColor: plat === 'Power Platform' ? trendColor(plat) + '30' : 'transparent',
+      tension: 0.3, borderWidth: plat === 'Power Platform' ? 3 : 2,
+      pointRadius: plat === 'Power Platform' ? 4 : 2,
+      fill: plat === 'Power Platform',
+    }));
+
+    if (chartInstances['ppTrendChart']) chartInstances['ppTrendChart'].destroy();
+    chartInstances['ppTrendChart'] = new Chart(document.getElementById('ppTrendChart'), {
+      type: 'line',
+      data: { labels: trendMonths, datasets: trendDatasets },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: {
+          legend: { display: true, position: 'top', labels: { color: '#94a3b8', font: { size: 10 }, boxWidth: 12 } },
+          tooltip: { callbacks: { label: ctx => ' ' + ctx.dataset.label + ': $' + (ctx.raw / 1e6).toFixed(2) + 'M' } }
+        },
+        scales: {
+          x: { grid: { color: '#1e2535' }, ticks: { color: '#64748b' } },
+          y: { grid: { color: '#1e2535' }, ticks: { color: '#64748b', callback: v => '$' + (v / 1e6).toFixed(1) + 'M' } }
+        }
+      }
+    });
+
+    // Market share doughnut
+    const top8 = d.platform_comparison.slice(0, 8);
+    if (chartInstances['ppShareChart']) chartInstances['ppShareChart'].destroy();
+    chartInstances['ppShareChart'] = new Chart(document.getElementById('ppShareChart'), {
+      type: 'doughnut',
+      data: {
+        labels: top8.map(r => r.platform),
+        datasets: [{ data: top8.map(r => r.total_spend), backgroundColor: top8.map(r => trendColor(r.platform)), borderWidth: 0 }]
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: {
+          legend: { position: 'right', labels: { color: '#94a3b8', font: { size: 10 }, boxWidth: 10, padding: 8 } },
+          tooltip: { callbacks: { label: ctx => ' ' + ctx.label + ': $' + (ctx.raw / 1e6).toFixed(1) + 'M (' + ((ctx.raw / d.total_market) * 100).toFixed(1) + '%)' } }
+        }
+      }
+    });
+
+    // Avg deal size bar
+    if (chartInstances['ppDealChart']) chartInstances['ppDealChart'].destroy();
+    chartInstances['ppDealChart'] = new Chart(document.getElementById('ppDealChart'), {
+      type: 'bar',
+      data: {
+        labels: top8.map(r => r.platform),
+        datasets: [{ data: top8.map(r => r.avg_deal), backgroundColor: top8.map(r => trendColor(r.platform)), borderRadius: 4 }]
+      },
+      options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false }, tooltip: { callbacks: { label: ctx => ' Avg: $' + (ctx.raw / 1e3).toFixed(0) + 'K' } } }, scales: { x: { grid: { color: '#1e2535' }, ticks: { color: '#64748b', callback: v => '$' + (v / 1e3).toFixed(0) + 'K' } }, y: { grid: { display: false }, ticks: { color: '#94a3b8', font: { size: 10 } } } } }
+    });
+
+    // Win count bar
+    if (chartInstances['ppWinChart']) chartInstances['ppWinChart'].destroy();
+    chartInstances['ppWinChart'] = new Chart(document.getElementById('ppWinChart'), {
+      type: 'bar',
+      data: {
+        labels: top8.map(r => r.platform),
+        datasets: [{ data: top8.map(r => r.wins), backgroundColor: top8.map(r => trendColor(r.platform)), borderRadius: 4 }]
+      },
+      options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false }, tooltip: { callbacks: { label: ctx => ' ' + ctx.raw + ' wins' } } }, scales: { x: { grid: { color: '#1e2535' }, ticks: { color: '#64748b', stepSize: 5 } }, y: { grid: { display: false }, ticks: { color: '#94a3b8', font: { size: 10 } } } } }
+    });
+
+    // PP Vendors table
+    let vHtml = '<table style="width:100%;"><thead><tr>' +
+      '<th style="text-align:left;padding:6px 8px;color:#64748b;font-size:0.7rem;">Vendor</th>' +
+      '<th style="text-align:right;padding:6px 8px;color:#64748b;font-size:0.7rem;">Total</th>' +
+      '<th style="text-align:center;padding:6px 8px;color:#64748b;font-size:0.7rem;">Wins</th>' +
+      '<th style="text-align:left;padding:6px 8px;color:#64748b;font-size:0.7rem;">Agencies</th>' +
+      '</tr></thead><tbody>';
+    for (const v of d.pp_vendors) {
+      const agencies = (v.agencies || '').split(',').slice(0, 3).join(', ');
+      vHtml += '<tr style="border-bottom:1px solid #1e2535;">' +
+        '<td style="padding:6px 8px;color:#e2e8f0;">' + esc(v.contractor) + '</td>' +
+        '<td style="padding:6px 8px;text-align:right;color:#34d399;font-weight:600;">' + fmtAmount(v.total) + '</td>' +
+        '<td style="padding:6px 8px;text-align:center;color:#94a3b8;">' + v.wins + '</td>' +
+        '<td style="padding:6px 8px;color:#64748b;font-size:0.72rem;max-width:250px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="' + esc(v.agencies) + '">' + esc(agencies) + '</td>' +
+        '</tr>';
+    }
+    vHtml += '</tbody></table>';
+    if (d.pp_vendors.length === 0) vHtml = '<span style="color:#475569;">No Power Platform contracts found in current data window</span>';
+    document.getElementById('ppVendorTable').innerHTML = vHtml;
+
+    // Agency overlap
+    const agencies = Object.entries(d.pp_agency_overlap).sort((a, b) => b[1].power_platform - a[1].power_platform);
+    let aHtml = '<div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">';
+    for (const [agency, data] of agencies.slice(0, 6)) {
+      aHtml += '<div style="background:#0f1117;border:1px solid #1e2535;border-radius:8px;padding:12px;">';
+      aHtml += '<div style="font-size:0.78rem;color:#e2e8f0;font-weight:600;margin-bottom:8px;max-width:300px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="' + esc(agency) + '">' + esc(agency) + '</div>';
+      aHtml += '<div style="display:flex;gap:8px;flex-wrap:wrap;">';
+      aHtml += '<span style="font-size:0.7rem;padding:2px 8px;border-radius:4px;background:#1a2040;color:#60a5fa;border:1px solid #1e3a8a;">PP: ' + fmtAmount(data.power_platform) + '</span>';
+      for (const [plat, spend] of Object.entries(data.others).sort((a, b) => b[1] - a[1]).slice(0, 3)) {
+        aHtml += '<span class="tag ' + tagClass(plat) + '" style="font-size:0.65rem;">' + esc(plat) + ': ' + fmtAmount(spend) + '</span>';
+      }
+      aHtml += '</div></div>';
+    }
+    aHtml += '</div>';
+    if (agencies.length === 0) aHtml = '<span style="color:#475569;">No Power Platform agency data available</span>';
+    document.getElementById('ppAgencyOverlap').innerHTML = aHtml;
+
+    // PP Solicitations
+    const solBody = document.getElementById('ppSolBody');
+    if (d.pp_solicitations.length === 0) {
+      solBody.innerHTML = '<tr><td colspan="7" class="loading-msg">No active Power Platform solicitations</td></tr>';
+    } else {
+      solBody.innerHTML = d.pp_solicitations.map(r =>
+        '<tr>' +
+        '<td style="font-family:monospace;font-size:0.72rem;color:#60a5fa;">' + esc(r.sol_number) + '</td>' +
+        '<td style="max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="' + esc(r.title) + '">' + esc(r.title) + '</td>' +
+        '<td class="agency-cell">' + esc(r.agency) + '</td>' +
+        '<td style="font-size:0.72rem;color:#64748b;">' + esc(r.notice_type) + '</td>' +
+        '<td style="color:#64748b;font-size:0.78rem;">' + esc(r.posted_date) + '</td>' +
+        '<td>' + deadlineBadge(r.response_deadline) + '</td>' +
+        '<td><a href="' + esc(r.sam_url) + '" target="_blank" style="color:#60a5fa;font-size:0.78rem;text-decoration:none;">View</a></td>' +
+        '</tr>'
+      ).join('');
+    }
+  } catch (e) {
+    console.error('Failed to load Power Platform view:', e);
+  }
+}
+
+// ── Init ──
+loadContracts(1);
+loadSolicitations();
+loadVendorAnalysis();
+loadTrends();
+loadPowerPlatform();
+loadMeta();
+</script>
+</body>
+</html>
