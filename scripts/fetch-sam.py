@@ -46,10 +46,19 @@ KEYWORD_DEFS = [
 ]
 
 
+# False-positive patterns to strip before matching
+SAP_FALSE_POSITIVES = re.compile(
+    r"simplified\s+acquisition\s+procedure[s]?\s*\(?\s*SAP\s*\)?|"
+    r"\bSAP\s+threshold\b|\bbelow\s+SAP\b|\babove\s+SAP\b|\bunder\s+SAP\b",
+    re.IGNORECASE,
+)
+
 def match_keywords(title, description):
     """Match keywords with word-boundary regex. Returns (matched, platform, keywords, title_match)."""
-    text = f"{title} {description}".lower()
-    title_lower = title.lower()
+    clean_title = SAP_FALSE_POSITIVES.sub("", title)
+    clean_desc = SAP_FALSE_POSITIVES.sub("", description)
+    text = f"{clean_title} {clean_desc}".lower()
+    title_lower = clean_title.lower()
     matched_keywords = []
     platform = None
     title_match = False

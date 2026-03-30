@@ -65,12 +65,29 @@ const PLATFORM_PRIORITY = [
   'RPA (General)', 'Low Code (General)', 'No Code (General)',
 ];
 
+// False-positive phrases to strip before matching (case-insensitive)
+// "Simplified Acquisition Procedures (SAP)" contains "SAP" but is not the SAP platform
+const FALSE_POSITIVE_PATTERNS = [
+  /simplified\s+acquisition\s+procedure[s]?\s*\(?\s*SAP\s*\)?/gi,
+  /\bSAP\s+threshold/gi,
+  /\bbelow\s+SAP\b/gi,
+  /\babove\s+SAP\b/gi,
+  /\bunder\s+SAP\b/gi,
+];
+
 /**
  * Match text against LCNC keywords using word-boundary regex.
  * Returns the best platform match and all matched keywords.
  */
 export function matchKeywords(title: string, description: string): KeywordMatch {
-  const fullText = `${title} ${description}`;
+  // Strip known false-positive phrases before matching
+  let cleanTitle = title;
+  let cleanDesc = description;
+  for (const pat of FALSE_POSITIVE_PATTERNS) {
+    cleanTitle = cleanTitle.replace(pat, '');
+    cleanDesc = cleanDesc.replace(pat, '');
+  }
+  const fullText = `${cleanTitle} ${cleanDesc}`;
   const matchedKeywords: string[] = [];
   const matchedPlatforms = new Set<string>();
   let titleMatch = false;
@@ -82,7 +99,7 @@ export function matchKeywords(title: string, description: string): KeywordMatch 
       }
       matchedPlatforms.add(def.platform);
 
-      if (def.regex.test(title)) {
+      if (def.regex.test(cleanTitle)) {
         titleMatch = true;
       }
     }

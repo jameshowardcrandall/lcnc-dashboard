@@ -283,9 +283,8 @@ export async function pushSolicitations(env: Env, rows: any[]): Promise<{ proces
     await env.DB.batch(stmts);
   }
 
-  await env.DB.prepare(
-    `DELETE FROM solicitations WHERE posted_date < CASE WHEN CAST(strftime('%m', 'now') AS INTEGER) >= 10 THEN strftime('%Y', 'now') || '-10-01' ELSE (CAST(strftime('%Y', 'now') AS INTEGER) - 1) || '-10-01' END`
-  ).run();
+  // No prune here — push endpoint is used for both current and historical data.
+  // Pruning happens in parseSamCsvAndIngest (daily cron) only.
 
   await env.DB.prepare(
     `INSERT OR REPLACE INTO ingest_meta (source, last_run_at, rows_processed, rows_matched, status)
