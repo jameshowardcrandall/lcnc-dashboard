@@ -4,9 +4,12 @@ Bypasses Cloudflare Workers TLS 525 issue with .gov sites."""
 
 import json
 import sys
+import time
 from datetime import datetime, timedelta
 
 import requests
+from requests.adapters import HTTPAdapter
+from urllib3.util.retry import Retry
 
 WORKER_URL = "https://lcnc-dashboard-api.jameshowardcrandall.workers.dev"
 USA_URL = "https://api.usaspending.gov/api/v2/search/spending_by_award/"
@@ -26,10 +29,39 @@ def fiscal_year_start():
     fy_year = now.year if now.month >= 10 else now.year - 1
     return f"{fy_year}-10-01"
 
+def make_session():
+    """Create a requests session with retry logic."""
+    session = requests.Session()
+    retries = Retry(
+        total=5,
+        backoff_factor=3,
+        status_forcelist=[429, 500, 502, 503, 504],
+        allowed_methods=["POST"],
+        raise_on_status=False,
+    )
+    session.mount("https://", HTTPAdapter(max_retries=retries))
+    return session
+
+
+def api_post(session, url, body, max_retries=5):
+    """POST with manual retry on connection errors."""
+    for attempt in range(max_retries):
+        try:
+            resp = session.post(url, json=body, timeout=120)
+            resp.raise_for_status()
+            return resp
+        except (requests.ConnectionError, requests.Timeout) as e:
+            wait = 5 * (2 ** attempt)
+            print(f"  Connection error (attempt {attempt + 1}/{max_retries}), waiting {wait}s: {e}")
+            time.sleep(wait)
+    raise Exception(f"Failed after {max_retries} retries")
+
+
 def fetch_usaspending(years_back=3):
     """Fetch in fiscal-year chunks to avoid USASpending's 10K result cap."""
     now = datetime.now()
     all_results = []
+    session = make_session()
 
     # Build FY date ranges: e.g. FY2024 = Oct 1 2023 -> Sep 30 2024
     fy_ranges = []
@@ -61,8 +93,7 @@ def fetch_usaspending(years_back=3):
                 "order": "desc",
             }
 
-            resp = requests.post(USA_URL, json=body, timeout=60)
-            resp.raise_for_status()
+            resp = api_post(session, USA_URL, body)
             data = resp.json()
 
             results = data.get("results", [])
@@ -79,7 +110,8 @@ def fetch_usaspending(years_back=3):
 
             if not has_next:
                 break
-        page += 1
+            page += 1
+            time.sleep(1)  # Rate-limit courtesy
 
     print(f"Total results: {len(all_results)}")
     return all_results
