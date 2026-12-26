@@ -1,7 +1,8 @@
 import type { Env } from './types';
 import { handleContracts, handleSolicitations, handleDocs, handleMeta, handleStats, handleVendorAnalysis, handleTrends, handlePowerPlatformView, handleAgencyProfile, handleCompetitiveMatrix, handleSetAsideAnalysis, handleGeoAnalysis, handleNaicsAnalysis, handleContractVelocity, handleIncumbentAnalysis } from './api';
-import { ingestUSASpending } from './ingest-usa';
-import { downloadSamCsvToR2, parseSamCsvAndIngest } from './ingest-sam';
+import { requireIngestKey } from './auth';
+import { pushContracts } from './ingest-usa';
+import { pushSolicitations } from './ingest-sam';
 import { ingestOpportunityDocs } from './ingest-docs';
 
 function corsHeaders(): HeadersInit {
@@ -44,6 +45,12 @@ export default {
       if (docsMatch) return handleDocs(request, env, docsMatch[1]);
     }
 
+    // Every POST route writes data, so all of them need the ingest key.
+    if (request.method === 'POST') {
+      const denied = await requireIngestKey(request, env);
+      if (denied) return denied;
+    }
+
     // POST /api/docs/ingest?sol_id=X — trigger doc pull for a specific opportunity
     if (request.method === 'POST' && path === '/api/docs/ingest') {
       const solId = url.searchParams.get('sol_id');
@@ -70,47 +77,16 @@ export default {
       }
     }
 
-    // POST /api/ingest — manual trigger for full ingestion
-    if (request.method === 'POST' && path === '/api/ingest') {
-      try {
-        const results = await runFullIngestion(env);
-        return new Response(JSON.stringify({ ok: true, ...results }), {
-          headers: { 'Content-Type': 'application/json', ...corsHeaders() },
-        });
-      } catch (e: any) {
-        return new Response(JSON.stringify({ error: e.message, stack: e.stack }), {
-          status: 500,
-          headers: { 'Content-Type': 'application/json', ...corsHeaders() },
-        });
-      }
-    }
-
-    // POST /api/ingest/usaspending — USASpending via Worker fetch (may fail on some .gov TLS)
-    if (request.method === 'POST' && path === '/api/ingest/usaspending') {
-      try {
-        const result = await ingestUSASpending(env);
-        return new Response(JSON.stringify({ ok: true, ...result }), {
-          headers: { 'Content-Type': 'application/json', ...corsHeaders() },
-        });
-      } catch (e: any) {
-        return new Response(JSON.stringify({ error: e.message, stack: e.stack }), {
-          status: 500,
-          headers: { 'Content-Type': 'application/json', ...corsHeaders() },
-        });
-      }
-    }
-
     // POST /api/ingest/push/contracts — Accept pre-fetched contract data (bypasses TLS issues)
     if (request.method === 'POST' && path === '/api/ingest/push/contracts') {
       try {
-        const { pushContracts } = await import('./ingest-usa');
         const data = await request.json() as any[];
         const result = await pushContracts(env, data);
         return new Response(JSON.stringify({ ok: true, ...result }), {
           headers: { 'Content-Type': 'application/json', ...corsHeaders() },
         });
       } catch (e: any) {
-        return new Response(JSON.stringify({ error: e.message, stack: e.stack }), {
+        return new Response(JSON.stringify({ error: e.message }), {
           status: 500,
           headers: { 'Content-Type': 'application/json', ...corsHeaders() },
         });
@@ -120,78 +96,37 @@ export default {
     // POST /api/ingest/push/solicitations — Accept pre-filtered SAM data (bypasses CPU limits)
     if (request.method === 'POST' && path === '/api/ingest/push/solicitations') {
       try {
-        const { pushSolicitations } = await import('./ingest-sam');
         const data = await request.json() as any[];
-        const result = await pushSolicitations(env, data);
+        const result = await pushSolicitations(env, data, url.searchParams.get('snapshot') === '1');
         return new Response(JSON.stringify({ ok: true, ...result }), {
           headers: { 'Content-Type': 'application/json', ...corsHeaders() },
         });
       } catch (e: any) {
-        return new Response(JSON.stringify({ error: e.message, stack: e.stack }), {
+        return new Response(JSON.stringify({ error: e.message }), {
           status: 500,
           headers: { 'Content-Type': 'application/json', ...corsHeaders() },
         });
       }
     }
 
-    // POST /api/ingest/sam/download — Download SAM CSV to R2 only
-    if (request.method === 'POST' && path === '/api/ingest/sam/download') {
-      try {
-        await downloadSamCsvToR2(env);
-        return new Response(JSON.stringify({ ok: true, phase: 'download' }), {
-          headers: { 'Content-Type': 'application/json', ...corsHeaders() },
-        });
-      } catch (e: any) {
-        return new Response(JSON.stringify({ error: e.message, stack: e.stack }), {
-          status: 500,
+    // POST /api/ingest/complete — record run totals after all chunks are pushed
+    if (request.method === 'POST' && path === '/api/ingest/complete') {
+      const body = await request.json().catch(() => null) as any;
+      if (!body || !['usaspending', 'sam_gov'].includes(body.source)) {
+        return new Response(JSON.stringify({ error: 'source must be usaspending or sam_gov' }), {
+          status: 400,
           headers: { 'Content-Type': 'application/json', ...corsHeaders() },
         });
       }
-    }
-
-    // POST /api/ingest/sam/parse — Parse SAM CSV from R2 only
-    if (request.method === 'POST' && path === '/api/ingest/sam/parse') {
-      try {
-        const result = await parseSamCsvAndIngest(env);
-        return new Response(JSON.stringify({ ok: true, ...result }), {
-          headers: { 'Content-Type': 'application/json', ...corsHeaders() },
-        });
-      } catch (e: any) {
-        return new Response(JSON.stringify({ error: e.message, stack: e.stack }), {
-          status: 500,
-          headers: { 'Content-Type': 'application/json', ...corsHeaders() },
-        });
-      }
+      await env.DB.prepare(
+        `INSERT OR REPLACE INTO ingest_meta (source, last_run_at, rows_processed, rows_matched, status)
+         VALUES (?, datetime('now'), ?, ?, 'ok')`
+      ).bind(body.source, Number(body.processed) || 0, Number(body.matched) || 0).run();
+      return new Response(JSON.stringify({ ok: true }), {
+        headers: { 'Content-Type': 'application/json', ...corsHeaders() },
+      });
     }
 
     return new Response('Not Found', { status: 404, headers: corsHeaders() });
   },
-
-  async scheduled(event: ScheduledEvent, env: Env, ctx: ExecutionContext): Promise<void> {
-    ctx.waitUntil(runFullIngestion(env));
-  },
 };
-
-async function runFullIngestion(env: Env): Promise<{
-  usaspending: { processed: number; matched: number };
-  sam: { processed: number; matched: number };
-}> {
-  console.log('[Ingest] Starting full ingestion...');
-
-  // Phase 1: Download SAM.gov CSV to R2
-  console.log('[Ingest] Downloading SAM.gov CSV to R2...');
-  await downloadSamCsvToR2(env);
-
-  // Phase 2: Parse SAM CSV and ingest
-  console.log('[Ingest] Parsing SAM.gov CSV...');
-  const samResult = await parseSamCsvAndIngest(env);
-  console.log(`[Ingest] SAM.gov: ${samResult.processed} processed, ${samResult.matched} matched`);
-
-  // Phase 3: USASpending API
-  console.log('[Ingest] Fetching USASpending data...');
-  const usaResult = await ingestUSASpending(env);
-  console.log(`[Ingest] USASpending: ${usaResult.processed} processed, ${usaResult.matched} matched`);
-
-  console.log('[Ingest] Complete.');
-  return { usaspending: usaResult, sam: samResult };
-}

@@ -3,7 +3,8 @@ main = "src/index.ts"
 compatibility_date = "2024-12-30"
 
 [triggers]
-crons = ["7 10 * * *"]  # Daily at 10:07 UTC (5:07 AM ET)
+# Ingestion runs in GitHub Actions. The empty list removes the old cron on deploy.
+crons = []
 
 [[d1_databases]]
 binding = "DB"

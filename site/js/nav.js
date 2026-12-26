@@ -32,34 +32,16 @@ function sortTable(bodyId, col) {
   rows.forEach(function(r) { tbody.appendChild(r); });
 }
 
-// ── Refresh data ──
+// ── Reload the latest stored data ──
+// New data is pulled by the daily GitHub Action, which holds the ingest key.
 async function triggerRefresh() {
   var btn = document.getElementById('refreshBtn');
   btn.disabled = true;
-  btn.textContent = 'Refreshing...';
-  btn.style.opacity = '0.5';
-  try {
-    var resp = await fetch(API + '/api/ingest', { method: 'POST' });
-    var d = await resp.json();
-    if (d.ok) {
-      btn.textContent = 'Done! Reloading...';
-      // Reload all data
-      loadContracts(1);
-      loadSolicitations();
-      loadVendorAnalysis();
-      loadTrends();
-      loadPowerPlatform();
-      loadMeta();
-      if (analyticsLoaded) loadAllAnalytics();
-      setTimeout(function() { btn.textContent = 'Refresh Data'; btn.disabled = false; btn.style.opacity = '1'; }, 3000);
-    } else {
-      btn.textContent = 'Error: ' + (d.error || 'unknown').substring(0, 30);
-      setTimeout(function() { btn.textContent = 'Refresh Data'; btn.disabled = false; btn.style.opacity = '1'; }, 5000);
-    }
-  } catch (e) {
-    btn.textContent = 'Failed — use scripts instead';
-    setTimeout(function() { btn.textContent = 'Refresh Data'; btn.disabled = false; btn.style.opacity = '1'; }, 5000);
-  }
+  btn.textContent = 'Reloading...';
+  await Promise.all([loadContracts(1), loadSolicitations(), loadVendorAnalysis(), loadTrends(), loadPowerPlatform(), loadMeta()]);
+  if (analyticsLoaded) loadAllAnalytics();
+  btn.textContent = 'Reload Data';
+  btn.disabled = false;
 }
 
 // ── Load metadata ──
@@ -67,9 +49,15 @@ async function loadMeta() {
   try {
     var resp = await fetch(API + '/api/meta');
     var d = await resp.json();
-    if (d.generated_at) {
-      var dt = new Date(d.generated_at);
-      document.getElementById('lastUpdated').textContent = 'Last refresh: ' + dt.toLocaleString();
-    }
+    var names = { usaspending: 'Contracts', sam_gov: 'Solicitations' };
+    var stale = false;
+    var parts = (d.sources || []).map(function(s) {
+      var dt = new Date(s.last_run_at.replace(' ', 'T') + 'Z');
+      if (Date.now() - dt.getTime() > 3 * 86400000) stale = true;
+      return (names[s.source] || s.source) + ' updated ' + dt.toLocaleDateString();
+    });
+    var el = document.getElementById('lastUpdated');
+    el.textContent = (stale ? 'Data is out of date. ' : '') + parts.join(' · ');
+    el.style.color = stale ? '#fbbf24' : '';
   } catch (e) { /* ignore meta failures */ }
 }

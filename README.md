@@ -141,7 +141,8 @@ python scripts/fetch-sam.py
 
 - **USASpending.gov** — Federal contract awards via REST API
 - **SAM.gov** — Contract opportunities via Full CSV extract (~217MB, 73K+ rows)
-- Data window: federal fiscal year (Oct 1 – Sep 30), currently FY2026
+- Data window: current federal fiscal year (Oct 1 to Sep 30), now FY2027. Older rows stay stored but are not shown.
+- Writes need `INGEST_API_KEY`, set to the same value as a Worker secret (`npx wrangler secret put INGEST_API_KEY`) and a GitHub Actions secret
 - Daily refresh via GitHub Actions at 10:00 UTC (5 AM ET)
 
 ## Keyword Matching

@@ -13,3 +13,9 @@ var awardPage = 1;
 var AWARD_LIMIT = 60;
 var analyticsLoaded = false;
 var sd = {};
+
+// ── Fiscal year labels (Oct 1 start, UTC to match the API) ──
+var FY_START = new Date().getUTCMonth() >= 9 ? new Date().getUTCFullYear() : new Date().getUTCFullYear() - 1;
+var FY = 'FY' + (FY_START + 1);
+document.querySelectorAll('.fy').forEach(function(el) { el.textContent = FY; });
+document.querySelectorAll('.fy-start').forEach(function(el) { el.textContent = 'Oct 1, ' + FY_START; });

@@ -18,7 +18,8 @@ from io import BytesIO
 
 import requests
 
-WORKER_URL = "https://lcnc-dashboard-api.jameshowardcrandall.workers.dev"
+from ingest_client import post
+
 
 # Default URL (presigned, will expire — pass a fresh one as arg if needed)
 DEFAULT_URL = "https://falextracts.s3.amazonaws.com/Contract%20Opportunities/datagov/historical/FBOFullXML.xml"
@@ -198,13 +199,7 @@ def push_to_worker(matches):
     for i in range(0, len(matches), chunk_size):
         chunk = matches[i:i + chunk_size]
         print(f"Pushing chunk {i // chunk_size + 1} ({len(chunk)} solicitations)...")
-        resp = requests.post(
-            f"{WORKER_URL}/api/ingest/push/solicitations",
-            json=chunk,
-            timeout=120,
-        )
-        resp.raise_for_status()
-        body = resp.json()
+        body = post("/api/ingest/push/solicitations", chunk)
         print(f"  Response: processed={body.get('processed', '?')}, matched={body.get('matched', '?')}")
     print(f"All {len(matches)} historical solicitations pushed.")
 
