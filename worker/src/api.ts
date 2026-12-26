@@ -1,4 +1,5 @@
 import type { Env } from './types';
+import { contractsFY, fiscalYearStart, solicitationsFY } from './window';
 
 function json(data: unknown, status = 200): Response {
   return new Response(JSON.stringify(data), {
@@ -78,8 +79,8 @@ export async function handleContracts(request: Request, env: Env): Promise<Respo
   const offset = (page - 1) * limit;
 
   // Fetch paginated rows
-  const dataQuery = `SELECT * FROM contracts ${where} ORDER BY ${sortCol} ${order} LIMIT ? OFFSET ?`;
-  const countQuery = `SELECT COUNT(*) as total FROM contracts ${where}`;
+  const dataQuery = `SELECT * FROM ${contractsFY()} ${where} ORDER BY ${sortCol} ${order} LIMIT ? OFFSET ?`;
+  const countQuery = `SELECT COUNT(*) as total FROM ${contractsFY()} ${where}`;
 
   const [rows, countResult] = await Promise.all([
     env.DB.prepare(dataQuery).bind(...binds, limit, offset).all(),
@@ -88,16 +89,16 @@ export async function handleContracts(request: Request, env: Env): Promise<Respo
 
   // KPIs (respect the licensing filter)
   const [kpiTotals, topAgency, topContractor] = await Promise.all([
-    env.DB.prepare(`SELECT COUNT(*) as total_contracts, SUM(amount_dollars) as total_obligated FROM contracts ${licWhere}`).bind(...licBinds).first(),
-    env.DB.prepare(`SELECT agency as name, SUM(amount_dollars) as amount FROM contracts ${licWhere} GROUP BY agency ORDER BY amount DESC LIMIT 1`).bind(...licBinds).first(),
-    env.DB.prepare(`SELECT contractor as name, SUM(amount_dollars) as amount FROM contracts ${licWhere} GROUP BY contractor ORDER BY amount DESC LIMIT 1`).bind(...licBinds).first(),
+    env.DB.prepare(`SELECT COUNT(*) as total_contracts, SUM(amount_dollars) as total_obligated FROM ${contractsFY()} ${licWhere}`).bind(...licBinds).first(),
+    env.DB.prepare(`SELECT agency as name, SUM(amount_dollars) as amount FROM ${contractsFY()} ${licWhere} GROUP BY agency ORDER BY amount DESC LIMIT 1`).bind(...licBinds).first(),
+    env.DB.prepare(`SELECT contractor as name, SUM(amount_dollars) as amount FROM ${contractsFY()} ${licWhere} GROUP BY contractor ORDER BY amount DESC LIMIT 1`).bind(...licBinds).first(),
   ]);
 
   // Chart aggregations
   const [platformSpend, agencySpend, vendorSpend] = await Promise.all([
-    env.DB.prepare(`SELECT platform as label, SUM(amount_dollars) as value FROM contracts ${licWhere} GROUP BY platform ORDER BY value DESC`).bind(...licBinds).all(),
-    env.DB.prepare(`SELECT agency as label, SUM(amount_dollars) as value FROM contracts ${licWhere} GROUP BY agency ORDER BY value DESC LIMIT 10`).bind(...licBinds).all(),
-    env.DB.prepare(`SELECT contractor as label, SUM(amount_dollars) as value FROM contracts ${licWhere} GROUP BY contractor ORDER BY value DESC LIMIT 10`).bind(...licBinds).all(),
+    env.DB.prepare(`SELECT platform as label, SUM(amount_dollars) as value FROM ${contractsFY()} ${licWhere} GROUP BY platform ORDER BY value DESC`).bind(...licBinds).all(),
+    env.DB.prepare(`SELECT agency as label, SUM(amount_dollars) as value FROM ${contractsFY()} ${licWhere} GROUP BY agency ORDER BY value DESC LIMIT 10`).bind(...licBinds).all(),
+    env.DB.prepare(`SELECT contractor as label, SUM(amount_dollars) as value FROM ${contractsFY()} ${licWhere} GROUP BY contractor ORDER BY value DESC LIMIT 10`).bind(...licBinds).all(),
   ]);
 
   return json({
@@ -141,9 +142,9 @@ export async function handleSolicitations(request: Request, env: Env): Promise<R
   const offset = (page - 1) * limit;
 
   // Deduplicate by sol_number — keep the most recently posted notice for each
-  const dedup = `SELECT s.* FROM solicitations s
-    INNER JOIN (SELECT COALESCE(sol_number, id) as grp, MAX(posted_date) as max_date, MAX(id) as max_id
-                FROM solicitations GROUP BY COALESCE(sol_number, id)) g
+  const dedup = `SELECT s.* FROM ${solicitationsFY()} s
+    INNER JOIN (SELECT COALESCE(sol_number, id) as grp, id as max_id, MAX(posted_date || id) as newest
+                FROM ${solicitationsFY()} GROUP BY COALESCE(sol_number, id)) g
     ON s.id = g.max_id`;
   const dataQuery = `SELECT * FROM (${dedup}) sub ${where} ORDER BY ${sortCol} ${order} LIMIT ? OFFSET ?`;
   const countQuery = `SELECT COUNT(*) as total FROM (${dedup}) sub ${where}`;
@@ -158,9 +159,9 @@ export async function handleSolicitations(request: Request, env: Env): Promise<R
   const in14 = new Date(Date.now() + 14 * 86400000).toISOString().split('T')[0];
 
   // Deduplicated view for KPIs and charts
-  const dedupView = `(SELECT s.* FROM solicitations s
-    INNER JOIN (SELECT COALESCE(sol_number, id) as grp, MAX(posted_date) as max_date, MAX(id) as max_id
-                FROM solicitations GROUP BY COALESCE(sol_number, id)) g
+  const dedupView = `(SELECT s.* FROM ${solicitationsFY()} s
+    INNER JOIN (SELECT COALESCE(sol_number, id) as grp, id as max_id, MAX(posted_date || id) as newest
+                FROM ${solicitationsFY()} GROUP BY COALESCE(sol_number, id)) g
     ON s.id = g.max_id)`;
 
   const [totalOpen, dueSoon, agencyCount, titleMatches] = await Promise.all([
@@ -231,18 +232,18 @@ export async function handleStats(env: Env): Promise<Response> {
     solPlatCounts, solAgencyCounts,
     meta,
   ] = await Promise.all([
-    env.DB.prepare('SELECT COUNT(*) as total_contracts, SUM(amount_dollars) as total_obligated FROM contracts').first(),
-    env.DB.prepare('SELECT agency as name, SUM(amount_dollars) as amount FROM contracts GROUP BY agency ORDER BY amount DESC LIMIT 1').first(),
-    env.DB.prepare('SELECT contractor as name, SUM(amount_dollars) as amount FROM contracts GROUP BY contractor ORDER BY amount DESC LIMIT 1').first(),
-    env.DB.prepare('SELECT platform as label, SUM(amount_dollars) as value FROM contracts GROUP BY platform ORDER BY value DESC').all(),
-    env.DB.prepare('SELECT agency as label, SUM(amount_dollars) as value FROM contracts GROUP BY agency ORDER BY value DESC LIMIT 10').all(),
-    env.DB.prepare('SELECT contractor as label, SUM(amount_dollars) as value FROM contracts GROUP BY contractor ORDER BY value DESC LIMIT 10').all(),
-    env.DB.prepare("SELECT COUNT(*) as v FROM (SELECT s.* FROM solicitations s INNER JOIN (SELECT COALESCE(sol_number, id) as grp, MAX(id) as max_id FROM solicitations GROUP BY COALESCE(sol_number, id)) g ON s.id = g.max_id) WHERE active = 'Yes'").first<{ v: number }>(),
-    env.DB.prepare("SELECT COUNT(*) as v FROM (SELECT s.* FROM solicitations s INNER JOIN (SELECT COALESCE(sol_number, id) as grp, MAX(id) as max_id FROM solicitations GROUP BY COALESCE(sol_number, id)) g ON s.id = g.max_id) WHERE active = 'Yes' AND response_deadline IS NOT NULL AND response_deadline >= ? AND response_deadline <= ?").bind(today, in14).first<{ v: number }>(),
-    env.DB.prepare("SELECT COUNT(DISTINCT agency) as v FROM (SELECT s.* FROM solicitations s INNER JOIN (SELECT COALESCE(sol_number, id) as grp, MAX(id) as max_id FROM solicitations GROUP BY COALESCE(sol_number, id)) g ON s.id = g.max_id) WHERE active = 'Yes'").first<{ v: number }>(),
-    env.DB.prepare("SELECT COUNT(*) as v FROM (SELECT s.* FROM solicitations s INNER JOIN (SELECT COALESCE(sol_number, id) as grp, MAX(id) as max_id FROM solicitations GROUP BY COALESCE(sol_number, id)) g ON s.id = g.max_id) WHERE active = 'Yes' AND title_match = 1").first<{ v: number }>(),
-    env.DB.prepare("SELECT platform as label, COUNT(*) as value FROM (SELECT s.* FROM solicitations s INNER JOIN (SELECT COALESCE(sol_number, id) as grp, MAX(id) as max_id FROM solicitations GROUP BY COALESCE(sol_number, id)) g ON s.id = g.max_id) WHERE active = 'Yes' GROUP BY platform ORDER BY value DESC").all(),
-    env.DB.prepare("SELECT agency as label, COUNT(*) as value FROM (SELECT s.* FROM solicitations s INNER JOIN (SELECT COALESCE(sol_number, id) as grp, MAX(id) as max_id FROM solicitations GROUP BY COALESCE(sol_number, id)) g ON s.id = g.max_id) WHERE active = 'Yes' GROUP BY agency ORDER BY value DESC LIMIT 10").all(),
+    env.DB.prepare(`SELECT COUNT(*) as total_contracts, SUM(amount_dollars) as total_obligated FROM ${contractsFY()}`).first(),
+    env.DB.prepare(`SELECT agency as name, SUM(amount_dollars) as amount FROM ${contractsFY()} GROUP BY agency ORDER BY amount DESC LIMIT 1`).first(),
+    env.DB.prepare(`SELECT contractor as name, SUM(amount_dollars) as amount FROM ${contractsFY()} GROUP BY contractor ORDER BY amount DESC LIMIT 1`).first(),
+    env.DB.prepare(`SELECT platform as label, SUM(amount_dollars) as value FROM ${contractsFY()} GROUP BY platform ORDER BY value DESC`).all(),
+    env.DB.prepare(`SELECT agency as label, SUM(amount_dollars) as value FROM ${contractsFY()} GROUP BY agency ORDER BY value DESC LIMIT 10`).all(),
+    env.DB.prepare(`SELECT contractor as label, SUM(amount_dollars) as value FROM ${contractsFY()} GROUP BY contractor ORDER BY value DESC LIMIT 10`).all(),
+    env.DB.prepare(`SELECT COUNT(*) as v FROM (SELECT s.* FROM ${solicitationsFY()} s INNER JOIN (SELECT COALESCE(sol_number, id) as grp, id as max_id, MAX(posted_date || id) as newest FROM ${solicitationsFY()} GROUP BY COALESCE(sol_number, id)) g ON s.id = g.max_id) WHERE active = 'Yes'`).first<{ v: number }>(),
+    env.DB.prepare(`SELECT COUNT(*) as v FROM (SELECT s.* FROM ${solicitationsFY()} s INNER JOIN (SELECT COALESCE(sol_number, id) as grp, id as max_id, MAX(posted_date || id) as newest FROM ${solicitationsFY()} GROUP BY COALESCE(sol_number, id)) g ON s.id = g.max_id) WHERE active = 'Yes' AND response_deadline IS NOT NULL AND response_deadline >= ? AND response_deadline <= ?`).bind(today, in14).first<{ v: number }>(),
+    env.DB.prepare(`SELECT COUNT(DISTINCT agency) as v FROM (SELECT s.* FROM ${solicitationsFY()} s INNER JOIN (SELECT COALESCE(sol_number, id) as grp, id as max_id, MAX(posted_date || id) as newest FROM ${solicitationsFY()} GROUP BY COALESCE(sol_number, id)) g ON s.id = g.max_id) WHERE active = 'Yes'`).first<{ v: number }>(),
+    env.DB.prepare(`SELECT COUNT(*) as v FROM (SELECT s.* FROM ${solicitationsFY()} s INNER JOIN (SELECT COALESCE(sol_number, id) as grp, id as max_id, MAX(posted_date || id) as newest FROM ${solicitationsFY()} GROUP BY COALESCE(sol_number, id)) g ON s.id = g.max_id) WHERE active = 'Yes' AND title_match = 1`).first<{ v: number }>(),
+    env.DB.prepare(`SELECT platform as label, COUNT(*) as value FROM (SELECT s.* FROM ${solicitationsFY()} s INNER JOIN (SELECT COALESCE(sol_number, id) as grp, id as max_id, MAX(posted_date || id) as newest FROM ${solicitationsFY()} GROUP BY COALESCE(sol_number, id)) g ON s.id = g.max_id) WHERE active = 'Yes' GROUP BY platform ORDER BY value DESC`).all(),
+    env.DB.prepare(`SELECT agency as label, COUNT(*) as value FROM (SELECT s.* FROM ${solicitationsFY()} s INNER JOIN (SELECT COALESCE(sol_number, id) as grp, id as max_id, MAX(posted_date || id) as newest FROM ${solicitationsFY()} GROUP BY COALESCE(sol_number, id)) g ON s.id = g.max_id) WHERE active = 'Yes' GROUP BY agency ORDER BY value DESC LIMIT 10`).all(),
     env.DB.prepare('SELECT * FROM ingest_meta').all(),
   ]);
 
@@ -288,7 +289,7 @@ export async function handleTrends(request: Request, env: Env): Promise<Response
   // Monthly spend by platform (contracts)
   const monthlyPlatform = await env.DB.prepare(
     `SELECT strftime('%Y-%m', award_date) as month, platform, SUM(amount_dollars) as spend, COUNT(*) as count
-     FROM contracts ${licWhere}
+     FROM ${contractsFY()} ${licWhere}
      GROUP BY month, platform
      ORDER BY month ASC, spend DESC`
   ).bind(...licBinds).all();
@@ -296,15 +297,15 @@ export async function handleTrends(request: Request, env: Env): Promise<Response
   // Monthly total spend
   const monthlyTotal = await env.DB.prepare(
     `SELECT strftime('%Y-%m', award_date) as month, SUM(amount_dollars) as spend, COUNT(*) as count
-     FROM contracts ${licWhere}
+     FROM ${contractsFY()} ${licWhere}
      GROUP BY month
      ORDER BY month ASC`
   ).bind(...licBinds).all();
 
   // Monthly solicitation counts by platform (deduplicated)
-  const dedupView = `(SELECT s.* FROM solicitations s
-    INNER JOIN (SELECT COALESCE(sol_number, id) as grp, MAX(id) as max_id
-                FROM solicitations GROUP BY COALESCE(sol_number, id)) g
+  const dedupView = `(SELECT s.* FROM ${solicitationsFY()} s
+    INNER JOIN (SELECT COALESCE(sol_number, id) as grp, id as max_id, MAX(posted_date || id) as newest
+                FROM ${solicitationsFY()} GROUP BY COALESCE(sol_number, id)) g
     ON s.id = g.max_id)`;
   const monthlySols = await env.DB.prepare(
     `SELECT strftime('%Y-%m', posted_date) as month, platform, COUNT(*) as count
@@ -358,7 +359,7 @@ export async function handlePowerPlatformView(env: Env): Promise<Response> {
   const ppContracts = await env.DB.prepare(
     `SELECT platform, COUNT(*) as wins, SUM(amount_dollars) as total_spend,
             AVG(amount_dollars) as avg_deal, MIN(award_date) as earliest, MAX(award_date) as latest
-     FROM contracts
+     FROM ${contractsFY()}
      GROUP BY platform
      ORDER BY total_spend DESC`
   ).all();
@@ -366,15 +367,15 @@ export async function handlePowerPlatformView(env: Env): Promise<Response> {
   // 2. Power Platform specific contracts with vendor details
   const ppDetails = await env.DB.prepare(
     `SELECT contractor, COUNT(*) as wins, SUM(amount_dollars) as total, GROUP_CONCAT(DISTINCT agency) as agencies
-     FROM contracts WHERE platform = 'Power Platform'
+     FROM ${contractsFY()} WHERE platform = 'Power Platform'
      GROUP BY contractor ORDER BY total DESC LIMIT 15`
   ).all();
 
   // 3. Agencies buying Power Platform vs others
   const ppAgencies = await env.DB.prepare(
     `SELECT agency, platform, SUM(amount_dollars) as spend, COUNT(*) as count
-     FROM contracts
-     WHERE agency IN (SELECT agency FROM contracts WHERE platform = 'Power Platform')
+     FROM ${contractsFY()}
+     WHERE agency IN (SELECT agency FROM ${contractsFY()} WHERE platform = 'Power Platform')
      GROUP BY agency, platform
      ORDER BY agency, spend DESC`
   ).all();
@@ -391,9 +392,9 @@ export async function handlePowerPlatformView(env: Env): Promise<Response> {
   }
 
   // 4. Power Platform solicitations pipeline
-  const dedupView = `(SELECT s.* FROM solicitations s
-    INNER JOIN (SELECT COALESCE(sol_number, id) as grp, MAX(id) as max_id
-                FROM solicitations GROUP BY COALESCE(sol_number, id)) g
+  const dedupView = `(SELECT s.* FROM ${solicitationsFY()} s
+    INNER JOIN (SELECT COALESCE(sol_number, id) as grp, id as max_id, MAX(posted_date || id) as newest
+                FROM ${solicitationsFY()} GROUP BY COALESCE(sol_number, id)) g
     ON s.id = g.max_id)`;
 
   const ppSols = await env.DB.prepare(
@@ -409,7 +410,7 @@ export async function handlePowerPlatformView(env: Env): Promise<Response> {
   const trendPlatforms = ['Power Platform', ...topCompetitors];
   const trendQuery = await env.DB.prepare(
     `SELECT strftime('%Y-%m', award_date) as month, platform, SUM(amount_dollars) as spend
-     FROM contracts
+     FROM ${contractsFY()}
      WHERE platform IN (${trendPlatforms.map(() => '?').join(',')})
      GROUP BY month, platform
      ORDER BY month ASC`
@@ -448,7 +449,7 @@ export async function handleVendorAnalysis(env: Env): Promise<Response> {
   // Vendor wins grouped by platform — who's winning what
   const vendorPlatform = await env.DB.prepare(
     `SELECT contractor, platform, COUNT(*) as wins, SUM(amount_dollars) as total_amount
-     FROM contracts
+     FROM ${contractsFY()}
      GROUP BY contractor, platform
      ORDER BY total_amount DESC
      LIMIT 50`
@@ -462,7 +463,7 @@ export async function handleVendorAnalysis(env: Env): Promise<Response> {
             COUNT(DISTINCT platform) as platforms_count,
             GROUP_CONCAT(DISTINCT platform) as platforms,
             COUNT(DISTINCT agency) as agencies_served
-     FROM contracts
+     FROM ${contractsFY()}
      GROUP BY contractor
      ORDER BY total_amount DESC
      LIMIT 20`
@@ -474,7 +475,7 @@ export async function handleVendorAnalysis(env: Env): Promise<Response> {
             contractor,
             SUM(amount_dollars) as amount,
             COUNT(*) as wins
-     FROM contracts
+     FROM ${contractsFY()}
      GROUP BY platform, contractor
      ORDER BY platform, amount DESC`
   ).all();
@@ -504,9 +505,9 @@ export async function handleAgencyProfile(request: Request, env: Env): Promise<R
   const url = new URL(request.url);
   const name = url.searchParams.get('name');
 
-  const dedupView = `(SELECT s.* FROM solicitations s
-    INNER JOIN (SELECT COALESCE(sol_number, id) as grp, MAX(id) as max_id
-                FROM solicitations GROUP BY COALESCE(sol_number, id)) g
+  const dedupView = `(SELECT s.* FROM ${solicitationsFY()} s
+    INNER JOIN (SELECT COALESCE(sol_number, id) as grp, id as max_id, MAX(posted_date || id) as newest
+                FROM ${solicitationsFY()} GROUP BY COALESCE(sol_number, id)) g
     ON s.id = g.max_id)`;
 
   if (!name) {
@@ -514,7 +515,7 @@ export async function handleAgencyProfile(request: Request, env: Env): Promise<R
     const agencies = await env.DB.prepare(
       `SELECT agency, COUNT(*) as contract_count, SUM(amount_dollars) as total_spend,
               COUNT(DISTINCT platform) as platforms, COUNT(DISTINCT contractor) as vendors
-       FROM contracts GROUP BY agency ORDER BY total_spend DESC LIMIT 50`
+       FROM ${contractsFY()} GROUP BY agency ORDER BY total_spend DESC LIMIT 50`
     ).all();
     return json({ agencies: agencies.results });
   }
@@ -524,23 +525,23 @@ export async function handleAgencyProfile(request: Request, env: Env): Promise<R
 
   const [contracts, platforms, vendors, spend, monthly, solicitations] = await Promise.all([
     env.DB.prepare(
-      `SELECT * FROM contracts WHERE agency = ? ORDER BY award_date DESC LIMIT ? OFFSET ?`
+      `SELECT * FROM ${contractsFY()} WHERE agency = ? ORDER BY award_date DESC LIMIT ? OFFSET ?`
     ).bind(name, limit, offset).all(),
     env.DB.prepare(
       `SELECT platform, COUNT(*) as count, SUM(amount_dollars) as spend
-       FROM contracts WHERE agency = ? GROUP BY platform ORDER BY spend DESC`
+       FROM ${contractsFY()} WHERE agency = ? GROUP BY platform ORDER BY spend DESC`
     ).bind(name).all(),
     env.DB.prepare(
       `SELECT contractor, COUNT(*) as wins, SUM(amount_dollars) as total
-       FROM contracts WHERE agency = ? GROUP BY contractor ORDER BY total DESC LIMIT 15`
+       FROM ${contractsFY()} WHERE agency = ? GROUP BY contractor ORDER BY total DESC LIMIT 15`
     ).bind(name).all(),
     env.DB.prepare(
       `SELECT SUM(amount_dollars) as total_spend, COUNT(*) as total_contracts
-       FROM contracts WHERE agency = ?`
+       FROM ${contractsFY()} WHERE agency = ?`
     ).bind(name).first(),
     env.DB.prepare(
       `SELECT strftime('%Y-%m', award_date) as month, SUM(amount_dollars) as spend, COUNT(*) as count
-       FROM contracts WHERE agency = ? GROUP BY month ORDER BY month ASC`
+       FROM ${contractsFY()} WHERE agency = ? GROUP BY month ORDER BY month ASC`
     ).bind(name).all(),
     env.DB.prepare(
       `SELECT * FROM ${dedupView} WHERE agency = ? ORDER BY posted_date DESC LIMIT 50`
@@ -548,7 +549,7 @@ export async function handleAgencyProfile(request: Request, env: Env): Promise<R
   ]);
 
   const countResult = await env.DB.prepare(
-    `SELECT COUNT(*) as total FROM contracts WHERE agency = ?`
+    `SELECT COUNT(*) as total FROM ${contractsFY()} WHERE agency = ?`
   ).bind(name).first<{ total: number }>();
 
   return json({
@@ -576,13 +577,13 @@ export async function handleCompetitiveMatrix(env: Env): Promise<Response> {
             COUNT(DISTINCT agency) as agency_count,
             GROUP_CONCAT(DISTINCT agency) as agencies,
             COUNT(DISTINCT contractor) as vendor_count
-     FROM contracts GROUP BY platform ORDER BY total_spend DESC`
+     FROM ${contractsFY()} GROUP BY platform ORDER BY total_spend DESC`
   ).all();
 
   // Top vendors per platform
   const topVendors = await env.DB.prepare(
     `SELECT platform, contractor, SUM(amount_dollars) as amount, COUNT(*) as wins
-     FROM contracts GROUP BY platform, contractor ORDER BY platform, amount DESC`
+     FROM ${contractsFY()} GROUP BY platform, contractor ORDER BY platform, amount DESC`
   ).all();
 
   const topVendorsByPlatform: Record<string, any[]> = {};
@@ -597,7 +598,7 @@ export async function handleCompetitiveMatrix(env: Env): Promise<Response> {
 
   // Agency-platform pairs for overlap calculation
   const agencyPlatforms = await env.DB.prepare(
-    `SELECT DISTINCT agency, platform FROM contracts`
+    `SELECT DISTINCT agency, platform FROM ${contractsFY()}`
   ).all();
 
   // Build agency -> platforms set
@@ -646,9 +647,9 @@ export async function handleCompetitiveMatrix(env: Env): Promise<Response> {
 // Set-Aside Analysis
 // ---------------------------------------------------------------------------
 export async function handleSetAsideAnalysis(env: Env): Promise<Response> {
-  const dedupView = `(SELECT s.* FROM solicitations s
-    INNER JOIN (SELECT COALESCE(sol_number, id) as grp, MAX(id) as max_id
-                FROM solicitations GROUP BY COALESCE(sol_number, id)) g
+  const dedupView = `(SELECT s.* FROM ${solicitationsFY()} s
+    INNER JOIN (SELECT COALESCE(sol_number, id) as grp, id as max_id, MAX(posted_date || id) as newest
+                FROM ${solicitationsFY()} GROUP BY COALESCE(sol_number, id)) g
     ON s.id = g.max_id)`;
 
   // Group solicitations by set_aside
@@ -693,9 +694,9 @@ export async function handleSetAsideAnalysis(env: Env): Promise<Response> {
 // Geographic Analysis
 // ---------------------------------------------------------------------------
 export async function handleGeoAnalysis(env: Env): Promise<Response> {
-  const dedupView = `(SELECT s.* FROM solicitations s
-    INNER JOIN (SELECT COALESCE(sol_number, id) as grp, MAX(id) as max_id
-                FROM solicitations GROUP BY COALESCE(sol_number, id)) g
+  const dedupView = `(SELECT s.* FROM ${solicitationsFY()} s
+    INNER JOIN (SELECT COALESCE(sol_number, id) as grp, id as max_id, MAX(posted_date || id) as newest
+                FROM ${solicitationsFY()} GROUP BY COALESCE(sol_number, id)) g
     ON s.id = g.max_id)`;
 
   const [stateCounts, statePlatform, topCities] = await Promise.all([
@@ -740,9 +741,9 @@ export async function handleGeoAnalysis(env: Env): Promise<Response> {
 // NAICS Analysis
 // ---------------------------------------------------------------------------
 export async function handleNaicsAnalysis(env: Env): Promise<Response> {
-  const dedupView = `(SELECT s.* FROM solicitations s
-    INNER JOIN (SELECT COALESCE(sol_number, id) as grp, MAX(id) as max_id
-                FROM solicitations GROUP BY COALESCE(sol_number, id)) g
+  const dedupView = `(SELECT s.* FROM ${solicitationsFY()} s
+    INNER JOIN (SELECT COALESCE(sol_number, id) as grp, id as max_id, MAX(posted_date || id) as newest
+                FROM ${solicitationsFY()} GROUP BY COALESCE(sol_number, id)) g
     ON s.id = g.max_id)`;
 
   const NAICS_DESCRIPTIONS: Record<string, string> = {
@@ -792,12 +793,14 @@ export async function handleNaicsAnalysis(env: Env): Promise<Response> {
 // Contract Velocity
 // ---------------------------------------------------------------------------
 export async function handleContractVelocity(env: Env): Promise<Response> {
-  const today = new Date().toISOString().split('T')[0];
-  const d90 = new Date(Date.now() - 90 * 86400000).toISOString().split('T')[0];
-  // Fiscal year start (Oct 1)
-  const now = new Date();
-  const fyYear = now.getMonth() >= 9 ? now.getFullYear() : now.getFullYear() - 1;
-  const fyStart = `${fyYear}-10-01`;
+  // Compare equal, back-to-back windows inside the fiscal year: 90 days each once
+  // there are 180 days of data, shorter earlier in the year.
+  const day = 86400000;
+  const elapsed = Math.floor((Date.now() - Date.parse(fiscalYearStart())) / day);
+  const windowDays = Math.max(1, Math.min(90, Math.floor(elapsed / 2)));
+  const isoDaysAgo = (n: number) => new Date(Date.now() - n * day).toISOString().split('T')[0];
+  const recentStart = isoDaysAgo(windowDays);
+  const priorStart = isoDaysAgo(windowDays * 2);
 
   const [platformTiming, recentSpend, priorSpend] = await Promise.all([
     env.DB.prepare(
@@ -807,18 +810,18 @@ export async function handleContractVelocity(env: Env): Promise<Response> {
               MIN(award_date) as earliest,
               MAX(award_date) as latest,
               AVG(amount_dollars) as avg_deal
-       FROM contracts GROUP BY platform ORDER BY total_spend DESC`
+       FROM ${contractsFY()} GROUP BY platform ORDER BY total_spend DESC`
     ).all(),
-    // Last 90 days
+    // Recent window
     env.DB.prepare(
       `SELECT platform, COUNT(*) as contracts, SUM(amount_dollars) as spend
-       FROM contracts WHERE award_date >= ? GROUP BY platform`
-    ).bind(d90).all(),
-    // Prior period (FY start to 90 days ago)
+       FROM ${contractsFY()} WHERE award_date >= ? GROUP BY platform`
+    ).bind(recentStart).all(),
+    // Prior window of the same length
     env.DB.prepare(
       `SELECT platform, COUNT(*) as contracts, SUM(amount_dollars) as spend
-       FROM contracts WHERE award_date >= ? AND award_date < ? GROUP BY platform`
-    ).bind(fyStart, d90).all(),
+       FROM ${contractsFY()} WHERE award_date >= ? AND award_date < ? GROUP BY platform`
+    ).bind(priorStart, recentStart).all(),
   ]);
 
   const recentMap: Record<string, any> = {};
@@ -846,13 +849,13 @@ export async function handleContractVelocity(env: Env): Promise<Response> {
       span_days: Math.round(spanDays),
       avg_deal: r.avg_deal,
       contracts_per_month: Math.round(contractsPerMonth * 100) / 100,
-      recent_90d: { contracts: recent.contracts, spend: recent.spend },
-      prior_90d: { contracts: prior.contracts, spend: prior.spend },
+      recent: { contracts: recent.contracts, spend: recent.spend },
+      prior: { contracts: prior.contracts, spend: prior.spend },
       momentum_pct: Math.round(momentumPct * 100) / 100,
     };
   });
 
-  return json({ velocity });
+  return json({ velocity, window_days: windowDays });
 }
 
 // ---------------------------------------------------------------------------
@@ -863,7 +866,7 @@ export async function handleIncumbentAnalysis(env: Env): Promise<Response> {
   const agencyContractors = await env.DB.prepare(
     `SELECT agency, contractor, platform, COUNT(*) as wins, SUM(amount_dollars) as total_spend,
             MIN(award_date) as first_award, MAX(award_date) as last_award
-     FROM contracts GROUP BY agency, contractor ORDER BY agency, total_spend DESC`
+     FROM ${contractsFY()} GROUP BY agency, contractor ORDER BY agency, total_spend DESC`
   ).all();
 
   // Build incumbent map: per agency, the top contractor (by spend)

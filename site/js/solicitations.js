@@ -54,7 +54,7 @@ async function loadSolicitations() {
             '</div>' +
             '<div class="detail-grid">' +
               '<div class="detail-section"><h4>Description</h4><div class="detail-desc">' + esc(r.description || 'No description available') + '</div></div>' +
-              '<div class="detail-section"><h4>Documents</h4><div id="docs-' + i + '"><span style="font-size:0.78rem;color:#475569;">Click "Docs" button to fetch attachments from SAM.gov</span></div></div>' +
+              '<div class="detail-section"><h4>Documents</h4><div id="docs-' + i + '"><span style="font-size:0.78rem;color:#475569;">Click "Docs" for attachments</span></div></div>' +
             '</div>' +
           '</div></td></tr>';
       }).join('');
@@ -84,59 +84,20 @@ function toggleSolDetail(idx) {
   }
 }
 
-// ── Fetch and display docs for a solicitation ──
+// ── Show stored docs for a solicitation, or link to SAM.gov ──
 async function fetchDocs(solId, idx) {
   var container = document.getElementById('docs-' + idx);
-  container.innerHTML = '<span style="font-size:0.78rem;color:#fbbf24;">Fetching docs from SAM.gov...</span>';
-  // Expand the detail row
-  var detail = document.getElementById('detail-' + idx);
-  detail.classList.remove('collapsed');
+  document.getElementById('detail-' + idx).classList.remove('collapsed');
   document.getElementById('expand-' + idx).classList.add('open');
-
+  container.textContent = 'Loading...';
   try {
-    // First check if docs already exist
-    var checkResp = await fetch(API + '/api/docs/' + solId);
-    var docs = [];
-    if (checkResp.ok) {
-      var checkData = await checkResp.json();
-      docs = checkData.docs || [];
-    }
-
-    // If no docs, trigger ingestion
-    if (docs.length === 0) {
-      var ingestResp = await fetch(API + '/api/docs/ingest?sol_id=' + solId, { method: 'POST' });
-      if (ingestResp.ok) {
-        var ingestData = await ingestResp.json();
-        docs = ingestData.docs || [];
-        if (ingestData.downloaded === 0 && docs.length === 0) {
-          container.innerHTML = '<span style="font-size:0.78rem;color:#64748b;">No attachments found for this opportunity on SAM.gov</span>';
-          return;
-        }
-      } else {
-        var errData = await ingestResp.json().catch(function() { return {}; });
-        container.innerHTML = '<span style="font-size:0.78rem;color:#ef4444;">Failed to fetch docs: ' + esc(errData.error || 'Unknown error') + '</span>';
-        return;
-      }
-      // Re-fetch docs after ingestion
-      var recheck = await fetch(API + '/api/docs/' + solId);
-      if (recheck.ok) {
-        var recheckData = await recheck.json();
-        docs = recheckData.docs || [];
-      }
-    }
-
-    if (docs.length === 0) {
-      container.innerHTML = '<span style="font-size:0.78rem;color:#64748b;">No documents available</span>';
-      return;
-    }
-
-    container.innerHTML = '<ul class="doc-list">' + docs.map(function(doc) {
+    var resp = await fetch(API + '/api/docs/' + solId);
+    var docs = resp.ok ? (await resp.json()).docs || [] : [];
+    var link = '<a href="' + esc(window._solData[idx].sam_url) + '" target="_blank" style="color:#60a5fa;font-size:0.78rem;">View attachments on SAM.gov</a>';
+    container.innerHTML = (docs.length ? '<ul class="doc-list">' + docs.map(function(doc) {
       var size = doc.file_size ? ' (' + (doc.file_size / 1024).toFixed(0) + ' KB)' : '';
-      return '<li>' +
-        '<a href="' + esc(doc.sam_url || '#') + '" target="_blank">' + esc(doc.filename) + '</a>' + size +
-        (doc.summary ? '<div class="doc-summary">' + esc(doc.summary) + '</div>' : '') +
-        '</li>';
-    }).join('') + '</ul>';
+      return '<li>' + esc(doc.filename) + size + (doc.summary ? '<div class="doc-summary">' + esc(doc.summary) + '</div>' : '') + '</li>';
+    }).join('') + '</ul>' : '') + link;
   } catch (e) {
     container.innerHTML = '<span style="font-size:0.78rem;color:#ef4444;">Error: ' + esc(e.message) + '</span>';
   }

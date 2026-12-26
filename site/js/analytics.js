@@ -73,6 +73,8 @@ async function loadVelocity() {
     var resp = await fetch(API + '/api/velocity');
     var d = await resp.json();
     var vel = d.velocity || [];
+    var wd = d.window_days || 90;
+    document.getElementById('momentumTitle').textContent = 'Platform Momentum: Last ' + wd + ' Days vs Prior ' + wd + ' Days';
 
     // Momentum chart
     var sorted = vel.slice().sort(function(a, b) { return b.momentum_pct - a.momentum_pct; });
@@ -93,7 +95,7 @@ async function loadVelocity() {
     });
 
     // Velocity table
-    var html = '<table style="width:100%;"><thead><tr><th style="text-align:left;padding:6px;">Platform</th><th style="text-align:right;padding:6px;">Total Spend</th><th style="text-align:center;padding:6px;">Contracts</th><th style="text-align:right;padding:6px;">Per Month</th><th style="text-align:right;padding:6px;">Avg Deal</th><th style="text-align:right;padding:6px;">Last 90d</th><th style="text-align:right;padding:6px;">Prior 90d</th><th style="text-align:right;padding:6px;">Momentum</th></tr></thead><tbody>';
+    var html = '<table style="width:100%;"><thead><tr><th style="text-align:left;padding:6px;">Platform</th><th style="text-align:right;padding:6px;">Total Spend</th><th style="text-align:center;padding:6px;">Contracts</th><th style="text-align:right;padding:6px;">Per Month</th><th style="text-align:right;padding:6px;">Avg Deal</th><th style="text-align:right;padding:6px;">Last ' + wd + 'd</th><th style="text-align:right;padding:6px;">Prior ' + wd + 'd</th><th style="text-align:right;padding:6px;">Momentum</th></tr></thead><tbody>';
     for (var vi = 0; vi < vel.length; vi++) {
       var v = vel[vi];
       var mom = v.momentum_pct;
@@ -105,8 +107,8 @@ async function loadVelocity() {
         '<td style="padding:6px;text-align:center;color:#94a3b8;">' + v.total_contracts + '</td>' +
         '<td style="padding:6px;text-align:right;color:#94a3b8;">' + v.contracts_per_month.toFixed(1) + '</td>' +
         '<td style="padding:6px;text-align:right;color:#94a3b8;">' + fmtAmount(v.avg_deal) + '</td>' +
-        '<td style="padding:6px;text-align:right;color:#94a3b8;">' + fmtAmount(v.recent_90d.spend) + '</td>' +
-        '<td style="padding:6px;text-align:right;color:#64748b;">' + fmtAmount(v.prior_90d.spend) + '</td>' +
+        '<td style="padding:6px;text-align:right;color:#94a3b8;">' + fmtAmount(v.recent.spend) + '</td>' +
+        '<td style="padding:6px;text-align:right;color:#64748b;">' + fmtAmount(v.prior.spend) + '</td>' +
         '<td style="padding:6px;text-align:right;font-weight:700;color:' + momColor + ';">' + momStr + '</td></tr>';
     }
     html += '</tbody></table>';

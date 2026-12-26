@@ -17,7 +17,7 @@
     <div class="dr" id="dateRange">Loading data...</div>
     <div class="rbadge">USASpending.gov + SAM.gov</div>
     <div style="margin-top:4px;" id="lastUpdated"></div>
-    <button id="refreshBtn" onclick="triggerRefresh()" style="margin-top:6px;background:#1e3a5f;border:1px solid #2d4a7f;color:#60a5fa;font-size:0.72rem;padding:4px 12px;border-radius:6px;cursor:pointer;">Refresh Data</button>
+    <button id="refreshBtn" onclick="triggerRefresh()" style="margin-top:6px;background:#1e3a5f;border:1px solid #2d4a7f;color:#60a5fa;font-size:0.72rem;padding:4px 12px;border-radius:6px;cursor:pointer;">Reload Data</button>
   </div>
 </header>
 <div class="container">
@@ -33,13 +33,13 @@
 <!-- AWARDS TAB -->
 <div class="tab-panel active" id="tab-awards">
   <div class="kpi-grid">
-    <div class="kpi-card blue"><div class="kpi-label">Total Contracts</div><div class="kpi-value" id="kpi-total-contracts">--</div><div class="kpi-sub">FY2026 (Oct 1 – present)</div></div>
-    <div class="kpi-card green"><div class="kpi-label">Total Obligated Value</div><div class="kpi-value" id="kpi-total-obligated">--</div><div class="kpi-sub">FY2026 across all LCNC platforms</div></div>
+    <div class="kpi-card blue"><div class="kpi-label">Total Contracts</div><div class="kpi-value" id="kpi-total-contracts">--</div><div class="kpi-sub"><span class="fy"></span> (Oct 1 – present)</div></div>
+    <div class="kpi-card green"><div class="kpi-label">Total Obligated Value</div><div class="kpi-value" id="kpi-total-obligated">--</div><div class="kpi-sub"><span class="fy"></span> across all LCNC platforms</div></div>
     <div class="kpi-card purple"><div class="kpi-label">Top Buying Agency</div><div class="kpi-value" id="kpi-top-agency" style="font-size:1.1rem;padding-top:6px;">--</div><div class="kpi-sub" id="kpi-top-agency-sub"></div></div>
     <div class="kpi-card orange"><div class="kpi-label">Top Contractor</div><div class="kpi-value" id="kpi-top-contractor" style="font-size:0.9rem;padding-top:8px;">--</div><div class="kpi-sub" id="kpi-top-contractor-sub"></div></div>
   </div>
   <div class="platform-card"><div class="chart-title">Spend by Platform</div><div class="chart-container"><canvas id="platformChart"></canvas></div></div>
-  <div class="chart-card" style="margin-bottom:24px;"><div class="chart-title">Monthly Spend Trend by Platform (FY2026)</div><div class="chart-container" style="height:320px;"><canvas id="trendChart"></canvas></div></div>
+  <div class="chart-card" style="margin-bottom:24px;"><div class="chart-title">Monthly Spend Trend by Platform (<span class="fy"></span>)</div><div class="chart-container" style="height:320px;"><canvas id="trendChart"></canvas></div></div>
   <div class="charts-grid">
     <div class="chart-card"><div class="chart-title">Top Agencies by Spend</div><div class="chart-container"><canvas id="agencyChart"></canvas></div></div>
     <div class="chart-card"><div class="chart-title">Top Contractors by Spend</div><div class="chart-container"><canvas id="vendorChart"></canvas></div></div>
@@ -73,7 +73,7 @@
     </div>
     <div class="table-footer">
       <span id="awardCount"></span>
-      <span style="color:#334155;font-size:0.72rem;">Source: USASpending.gov · FY2026 (Oct 1, 2025 – present) · 25+ LCNC platforms tracked</span>
+      <span style="color:#334155;font-size:0.72rem;">Source: USASpending.gov · <span class="fy"></span> (<span class="fy-start"></span> – present) · 25+ LCNC platforms tracked</span>
     </div>
     <div class="pagination" id="awardPagination"></div>
   </div>
@@ -93,7 +93,7 @@
   </div>
   <div class="sol-info">
     <div class="sol-info-text">
-      <strong>Data source:</strong> SAM.gov Contract Opportunities Full CSV (Public) · Filtered for active solicitations mentioning LCNC platforms in title or description · FY2026<br>
+      <strong>Data source:</strong> SAM.gov Contract Opportunities Full CSV (Public) · Filtered for active solicitations mentioning LCNC platforms in title or description · <span class="fy"></span><br>
       <span class="star-note">* = LCNC keyword appears in opportunity title (higher signal) · Unmarked = keyword in description only</span>
     </div>
   </div>
@@ -129,7 +129,7 @@
 <div class="tab-panel" id="tab-powerplatform">
   <div class="kpi-grid">
     <div class="kpi-card blue"><div class="kpi-label">Power Platform Spend</div><div class="kpi-value" id="pp-kpi-spend">--</div><div class="kpi-sub" id="pp-kpi-share">Market share loading...</div></div>
-    <div class="kpi-card green"><div class="kpi-label">PP Contract Wins</div><div class="kpi-value" id="pp-kpi-wins">--</div><div class="kpi-sub">FY2026</div></div>
+    <div class="kpi-card green"><div class="kpi-label">PP Contract Wins</div><div class="kpi-value" id="pp-kpi-wins">--</div><div class="kpi-sub"><span class="fy"></span></div></div>
     <div class="kpi-card purple"><div class="kpi-label">Active PP Solicitations</div><div class="kpi-value" id="pp-kpi-sols">--</div><div class="kpi-sub">Open on SAM.gov</div></div>
     <div class="kpi-card orange"><div class="kpi-label">Top PP Competitor</div><div class="kpi-value" id="pp-kpi-competitor" style="font-size:1.1rem;padding-top:6px;">--</div><div class="kpi-sub" id="pp-kpi-competitor-sub"></div></div>
   </div>
@@ -199,7 +199,7 @@
   <!-- VELOCITY & MOMENTUM -->
   <div class="analytics-section hidden" id="sec-velocity">
     <div class="chart-card" style="margin-bottom:20px;">
-      <div class="chart-title">Platform Momentum — Last 90 Days vs Prior 90 Days</div>
+      <div class="chart-title" id="momentumTitle">Platform Momentum</div>
       <div class="chart-container" style="height:320px;"><canvas id="momentumChart"></canvas></div>
     </div>
     <div class="chart-card" style="margin-bottom:20px;">

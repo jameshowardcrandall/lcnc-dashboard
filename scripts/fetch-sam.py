@@ -4,14 +4,12 @@ Bypasses Worker CPU time limits for the 200+MB CSV parse."""
 
 import csv
 import io
-import json
 import re
-import sys
-from datetime import datetime, timedelta
 
 import requests
 
-WORKER_URL = "https://lcnc-dashboard-api.jameshowardcrandall.workers.dev"
+from ingest_client import complete, fiscal_year_start, post, utc_today
+
 SAM_CSV_URL = "https://sam.gov/api/prod/fileextractservices/v1/api/download/Contract%20Opportunities/datagov/ContractOpportunitiesFullCSV.csv?privacy=Public"
 
 # Keyword definitions with word-boundary matching
@@ -97,15 +95,11 @@ def parse_date(raw):
     return None
 
 
-def fiscal_year_start():
-    """Get the start of the current federal fiscal year (Oct 1)."""
-    now = datetime.now()
-    fy_year = now.year if now.month >= 10 else now.year - 1
-    return f"{fy_year}-10-01"
-
 def fetch_and_filter_sam():
-    """Download SAM CSV, filter for LCNC keywords within 3-year window."""
-    cutoff = (datetime.now() - timedelta(days=365 * 3)).strftime("%Y-%m-%d")
+    """Download SAM CSV, filter for LCNC keywords posted this fiscal year
+    or still accepting responses."""
+    cutoff = fiscal_year_start()
+    today = utc_today()
 
     print("Downloading SAM.gov CSV (this may take a minute)...")
     resp = requests.get(SAM_CSV_URL, timeout=300, allow_redirects=True)
@@ -147,7 +141,10 @@ def fetch_and_filter_sam():
         posted_raw = row[col_idx.get("PostedDate", 9)].strip()
 
         posted_date = parse_date(posted_raw)
-        if not posted_date or posted_date < cutoff:
+        response_deadline = parse_date(row[col_idx.get("ResponseDeadLine", 16)].strip())
+        if not posted_date:
+            continue
+        if posted_date < cutoff and (response_deadline or "") < today:
             continue
 
         match = match_keywords(title, description)
@@ -160,7 +157,6 @@ def fetch_and_filter_sam():
         notice_type = row[col_idx.get("Type", 10)].strip()
         archive_date = parse_date(row[col_idx.get("ArchiveDate", 13)].strip())
         set_aside = row[col_idx.get("SetASideCode", 15)].strip()
-        response_deadline = parse_date(row[col_idx.get("ResponseDeadLine", 16)].strip())
         naics_code = row[col_idx.get("NaicsCode", 17)].strip()
         pop_city = row[col_idx.get("PopCity", 20)].strip()
         pop_state = row[col_idx.get("PopState", 21)].strip()
@@ -192,26 +188,22 @@ def fetch_and_filter_sam():
         })
 
     print(f"  Processed {total_rows} rows, matched {len(matches)}")
-    return matches
+    return matches, total_rows
 
 
-def push_to_worker(matches):
-    """Push matched solicitations to Worker API."""
-    print(f"Pushing {len(matches)} solicitations to Worker API...")
-    resp = requests.post(
-        f"{WORKER_URL}/api/ingest/push/solicitations",
-        json=matches,
-        timeout=120,
-    )
-    resp.raise_for_status()
-    body = resp.json()
-    print(f"  Response: {json.dumps(body, indent=2)}")
+def push_to_worker(matches, total_rows):
+    """Push the full current list; the Worker marks anything missing as inactive."""
+    post("/api/ingest/push/solicitations", matches, params={"snapshot": "1"})
+    complete("sam_gov", total_rows, len(matches))
+    print(f"Pushed {len(matches)} solicitations.")
 
 
 if __name__ == "__main__":
-    matches = fetch_and_filter_sam()
+    matches, total_rows = fetch_and_filter_sam()
+    if total_rows < 10000:
+        raise SystemExit(f"SAM.gov CSV looks truncated ({total_rows} rows); not pushing.")
     if matches:
-        push_to_worker(matches)
+        push_to_worker(matches, total_rows)
     else:
         print("No matching solicitations found.")
     print("Done!")

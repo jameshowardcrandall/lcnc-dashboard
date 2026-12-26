@@ -1,4 +1,4 @@
--- Awarded contracts from USASpending.gov (180-day rolling window)
+-- Awarded contracts from USASpending.gov (API shows the current fiscal year)
 CREATE TABLE IF NOT EXISTS contracts (
   id TEXT PRIMARY KEY,
   award_id TEXT NOT NULL,
@@ -19,7 +19,7 @@ CREATE INDEX IF NOT EXISTS idx_contracts_platform ON contracts(platform);
 CREATE INDEX IF NOT EXISTS idx_contracts_agency ON contracts(agency);
 CREATE INDEX IF NOT EXISTS idx_contracts_amount ON contracts(amount_dollars DESC);
 
--- Solicitations from SAM.gov CSV (180-day rolling window)
+-- Solicitations from SAM.gov CSV (API shows the current fiscal year)
 CREATE TABLE IF NOT EXISTS solicitations (
   id TEXT PRIMARY KEY,
   sol_number TEXT,

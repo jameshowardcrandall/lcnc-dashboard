@@ -2,6 +2,7 @@ export interface Env {
   DB: D1Database;
   BUCKET: R2Bucket;
   AI: Ai;
+  INGEST_API_KEY: string; // Worker secret, required for every POST
 }
 
 export interface KeywordMatch {
