@@ -33,7 +33,7 @@ const KEYWORD_DEFS: KeywordDef[] = [
   { keyword: 'quickbase', platform: 'Quickbase', regex: /\bquickbase\b/i },
   { keyword: 'mulesoft', platform: 'MuleSoft', regex: /\bmulesoft\b/i },
   { keyword: 'boomi', platform: 'Boomi', regex: /\bboomi\b/i },
-  { keyword: 'sap', platform: 'SAP', regex: /\bSAP\b/ },
+
   { keyword: 'tableau', platform: 'Tableau', regex: /\btableau\b/i },
   { keyword: 'retool', platform: 'Retool', regex: /\bretool\b/i },
   { keyword: 'bizagi', platform: 'Bizagi', regex: /\bbizagi\b/i },
@@ -57,7 +57,7 @@ const KEYWORD_DEFS: KeywordDef[] = [
 
 // Priority order for platform assignment when multiple keywords match
 const PLATFORM_PRIORITY = [
-  'Palantir', 'ServiceNow', 'Salesforce', 'SAP', 'Appian', 'Power Platform',
+  'Palantir', 'ServiceNow', 'Salesforce', 'Appian', 'Power Platform',
   'Pega', 'OutSystems', 'Mendix', 'Oracle APEX',
   'UiPath', 'Automation Anywhere', 'Blue Prism',
   'MuleSoft', 'Boomi', 'Tableau', 'Smartsheet', 'Quickbase',
@@ -65,29 +65,12 @@ const PLATFORM_PRIORITY = [
   'RPA (General)', 'Low Code (General)', 'No Code (General)',
 ];
 
-// False-positive phrases to strip before matching (case-insensitive)
-// "Simplified Acquisition Procedures (SAP)" contains "SAP" but is not the SAP platform
-const FALSE_POSITIVE_PATTERNS = [
-  /simplified\s+acquisition\s+procedure[s]?\s*\(?\s*SAP\s*\)?/gi,
-  /\bSAP\s+threshold/gi,
-  /\bbelow\s+SAP\b/gi,
-  /\babove\s+SAP\b/gi,
-  /\bunder\s+SAP\b/gi,
-];
-
 /**
  * Match text against LCNC keywords using word-boundary regex.
  * Returns the best platform match and all matched keywords.
  */
 export function matchKeywords(title: string, description: string): KeywordMatch {
-  // Strip known false-positive phrases before matching
-  let cleanTitle = title;
-  let cleanDesc = description;
-  for (const pat of FALSE_POSITIVE_PATTERNS) {
-    cleanTitle = cleanTitle.replace(pat, '');
-    cleanDesc = cleanDesc.replace(pat, '');
-  }
-  const fullText = `${cleanTitle} ${cleanDesc}`;
+  const fullText = `${title} ${description}`;
   const matchedKeywords: string[] = [];
   const matchedPlatforms = new Set<string>();
   let titleMatch = false;
@@ -99,7 +82,7 @@ export function matchKeywords(title: string, description: string): KeywordMatch 
       }
       matchedPlatforms.add(def.platform);
 
-      if (def.regex.test(cleanTitle)) {
+      if (def.regex.test(title)) {
         titleMatch = true;
       }
     }

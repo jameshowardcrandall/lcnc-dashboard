@@ -48,25 +48,16 @@ KEYWORD_DEFS = [
     ("Quickbase", [r"\bquickbase\b"]),
     ("MuleSoft", [r"\bmulesoft\b"]),
     ("Boomi", [r"\bboomi\b"]),
-    ("SAP", [r"\bSAP\b"]),
+
     ("Tableau", [r"\btableau\b"]),
     ("Bizagi", [r"\bbizagi\b"]),
     ("Citizen Developer", [r"\bcitizen\s+develop"]),
     ("RPA", [r"\brobotic\s+process\s+automation\b", r"\brpa\b"]),
 ]
 
-SAP_FALSE_POSITIVES = re.compile(
-    r"simplified\s+acquisition\s+procedure[s]?\s*\(?\s*SAP\s*\)?|"
-    r"\bSAP\s+threshold\b|\bbelow\s+SAP\b|\babove\s+SAP\b|\bunder\s+SAP\b",
-    re.IGNORECASE,
-)
-
-
 def match_keywords(title, description):
-    clean_title = SAP_FALSE_POSITIVES.sub("", title)
-    clean_desc = SAP_FALSE_POSITIVES.sub("", description)
-    text = f"{clean_title} {clean_desc}".lower()
-    title_lower = clean_title.lower()
+    text = f"{title} {description}".lower()
+    title_lower = title.lower()
     matched_keywords = []
     platform = None
     title_match = False

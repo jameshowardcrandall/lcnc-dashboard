@@ -38,8 +38,12 @@ header{background:linear-gradient(135deg,#1a1f2e,#0f1117);border-bottom:1px soli
 .search-box:focus{border-color:#3b82f6;}
 .table-wrap{overflow-x:auto;}
 table{width:100%;border-collapse:collapse;font-size:0.82rem;}
-thead th{background:#141820;color:#64748b;font-weight:600;font-size:0.72rem;text-transform:uppercase;letter-spacing:0.06em;padding:10px 16px;text-align:left;border-bottom:1px solid #2d3748;white-space:nowrap;cursor:pointer;}
-thead th:hover{color:#94a3b8;}
+thead th{background:#141820;color:#64748b;font-weight:600;font-size:0.72rem;text-transform:uppercase;letter-spacing:0.06em;padding:10px 16px;text-align:left;border-bottom:1px solid #2d3748;white-space:nowrap;}
+thead th.sortable{cursor:pointer;user-select:none;}
+thead th.sortable:hover{color:#94a3b8;}
+thead th .sort-arrow{font-size:0.65rem;margin-left:3px;color:#475569;transition:color 0.15s;}
+thead th.sort-asc .sort-arrow::after{content:'▲';color:#60a5fa;}
+thead th.sort-desc .sort-arrow::after{content:'▼';color:#60a5fa;}
 tbody tr{border-bottom:1px solid #1e2535;transition:background 0.15s;}
 tbody tr:hover{background:#1e2535;}
 tbody td{padding:11px 16px;vertical-align:middle;}
@@ -65,7 +69,6 @@ tbody td{padding:11px 16px;vertical-align:middle;}
 .tag-blue-prism{background:#101a2d;color:#38bdf8;border:1px solid #075985;}
 .tag-salesforce{background:#101a2d;color:#38bdf8;border:1px solid #0369a1;}
 .tag-oracle-apex{background:#1f1510;color:#f87171;border:1px solid #991b1b;}
-.tag-sap{background:#1a2010;color:#a3e635;border:1px solid #3f6212;}
 .tag-smartsheet{background:#101a20;color:#2dd4bf;border:1px solid #115e59;}
 .tag-quickbase{background:#1a1520;color:#e879f9;border:1px solid #7e22ce;}
 .tag-mulesoft{background:#101a2d;color:#60a5fa;border:1px solid #1e40af;}

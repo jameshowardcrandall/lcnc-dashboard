@@ -21,7 +21,7 @@ KEYWORDS = [
     "outsystems", "mendix", "pega", "unqork", "power apps", "nintex",
     "kissflow", "palantir", "low-code", "no-code",
     "uipath", "automation anywhere", "blue prism", "salesforce",
-    "oracle apex", "smartsheet", "quickbase", "mulesoft", "boomi", "sap",
+    "oracle apex", "smartsheet", "quickbase", "mulesoft", "boomi",
     "tableau", "dataverse", "citizen developer", "robotic process automation",
     "power automate", "power bi", "retool", "bizagi",
 ]

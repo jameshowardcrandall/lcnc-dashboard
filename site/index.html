@@ -61,12 +61,12 @@
     </div>
     <div class="table-wrap">
       <table><thead><tr>
-        <th onclick="sortTable('awardBody',0)">Award ID</th>
-        <th onclick="sortTable('awardBody',1)">Contractor</th>
-        <th onclick="sortTable('awardBody',2)">Amount</th>
-        <th>Platform</th>
-        <th onclick="sortTable('awardBody',4)">Agency</th>
-        <th onclick="sortTable('awardBody',5)">Date</th>
+        <th class="sortable" onclick="sortTable('awardBody',0)">Award ID <span class="sort-arrow"></span></th>
+        <th class="sortable" onclick="sortTable('awardBody',1)">Contractor <span class="sort-arrow"></span></th>
+        <th class="sortable" onclick="sortTable('awardBody',2)">Amount <span class="sort-arrow"></span></th>
+        <th class="sortable" onclick="sortTable('awardBody',3)">Platform <span class="sort-arrow"></span></th>
+        <th class="sortable" onclick="sortTable('awardBody',4)">Agency <span class="sort-arrow"></span></th>
+        <th class="sortable" onclick="sortTable('awardBody',5)">Date <span class="sort-arrow"></span></th>
         <th>Description</th>
       </tr></thead>
       <tbody id="awardBody"><tr><td colspan="7" class="loading-msg">Loading contracts...</td></tr></tbody></table>
@@ -105,14 +105,14 @@
     <div class="table-wrap">
       <table><thead><tr>
         <th style="width:20px;"></th>
-        <th onclick="sortTable('solBody',1)">Sol #</th>
-        <th onclick="sortTable('solBody',2)">Title</th>
-        <th>Platform</th>
-        <th>Type</th>
-        <th onclick="sortTable('solBody',5)">Agency</th>
-        <th>Set-Aside</th>
-        <th onclick="sortTable('solBody',7)">Posted</th>
-        <th onclick="sortTable('solBody',8)">Deadline</th>
+        <th class="sortable" onclick="sortSolTable(1)">Sol # <span class="sort-arrow"></span></th>
+        <th class="sortable" onclick="sortSolTable(2)">Title <span class="sort-arrow"></span></th>
+        <th class="sortable" onclick="sortSolTable(3)">Platform <span class="sort-arrow"></span></th>
+        <th class="sortable" onclick="sortSolTable(4)">Type <span class="sort-arrow"></span></th>
+        <th class="sortable" onclick="sortSolTable(5)">Agency <span class="sort-arrow"></span></th>
+        <th class="sortable" onclick="sortSolTable(6)">Set-Aside <span class="sort-arrow"></span></th>
+        <th class="sortable" onclick="sortSolTable(7)">Posted <span class="sort-arrow"></span></th>
+        <th class="sortable" onclick="sortSolTable(8)">Deadline <span class="sort-arrow"></span></th>
         <th>Link</th>
         <th>Docs</th>
       </tr></thead>
